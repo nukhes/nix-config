@@ -49,9 +49,19 @@ in
             }
             // lib.optionalAttrs (name == "vault") {
               maxConflicts = 0;
+              fsWatcherDelayS = 60;
               ignorePatterns = [
                 ".obsidian/workspace*"
+                ".obsidian/cache"
+                ".trash/**"
               ];
+              versioning = {
+                type = "simple";
+                params = {
+                  keep = "5";
+                  cleanoutDays = "30";
+                };
+              };
             }
           );
         };
