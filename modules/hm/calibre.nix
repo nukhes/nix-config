@@ -1,5 +1,3 @@
-_:
-
 {
   hm.modules.common =
     {
@@ -9,7 +7,6 @@ _:
       ...
     }:
     let
-      calibrePkg = pkgs.calibre;
       calibrePkg = pkgs.calibre.override { unrarSupport = true; };
       calibreConfigDir = "${config.xdg.configHome}/calibre";
       calibreLibraryDir = "${config.xdg.dataHome}/calibre-library";
@@ -34,6 +31,7 @@ _:
                 "View",
                 "Remove Books",
                 "Preferences",
+                "Location Manager",
                 "AI Vision Metadata",
             ]
 
@@ -107,6 +105,7 @@ _:
 
             def write_json_atomic(path, data):
                 parent = os.path.dirname(path) or "."
+                os.makedirs(parent, exist_ok=True)
                 tmp_path = None
                 try:
                     fd, tmp_path = tempfile.mkstemp(
@@ -158,11 +157,27 @@ _:
     lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
       home.packages = [ calibrePkg ];
 
-      home.activation.configureCalibre = config.lib.dag.entryAfter [ "writeBoundary" ] ''
-        run ${configureCalibreScript} \
-          ${lib.escapeShellArg calibreConfigDir} \
-          ${lib.escapeShellArg calibreLibraryDir} \
-          ${lib.escapeShellArg "${calibrePkg}/bin/calibredb"}
+      home.activation.configureCalibre = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        if ! ${pkgs.procps}/bin/pgrep -x "calibre" > /dev/null; then
+            run mkdir -p ${lib.escapeShellArg calibreConfigDir}
+
+            TMP_ZIP="$(${pkgs.coreutils}/bin/mktemp /tmp/ai-vision-metadata-XXXXXX.zip)"
+            if ${pkgs.curl}/bin/curl -fsSL "https://plugins.calibre-ebook.com/372744.zip" -o "$TMP_ZIP"; then
+            run env CALIBRE_CONFIG_DIRECTORY=${lib.escapeShellArg calibreConfigDir} \
+                ${calibrePkg}/bin/calibre-customize -a "$TMP_ZIP"
+            else
+            echo "Aviso: Sem conexão para baixar atualização do AI Vision Metadata; mantendo versão atual."
+            fi
+            ${pkgs.coreutils}/bin/rm -f "$TMP_ZIP"
+
+            run ${configureCalibreScript} \
+            ${lib.escapeShellArg calibreConfigDir} \
+            ${lib.escapeShellArg calibreLibraryDir} \
+            ${lib.escapeShellArg "${calibrePkg}/bin/calibredb"}
+        else
+            echo "Aviso: Calibre está em execução; pulando configuração declarativa."
+        fi
       '';
+
     };
 }
