@@ -14,23 +14,23 @@ let
     {
       id = "qwen2.5-coder:3b";
       name = "Qwen 2.5 Coder 3B (Rápido · CPU/GPU)";
-      desc = "local · ~1.9GB · código rápido";
+      desc = "multimodal";
       tool_call = true;
       reasoning = false;
-      vision = false;
+      vision = true;
     }
     {
       id = "llama3.2:3b";
       name = "Llama 3.2 3B (Chat Rápido · CPU/GPU)";
-      desc = "local · ~2.0GB · chat ultra-rápido";
+      desc = "chat ultra-rápido";
       tool_call = true;
       reasoning = false;
       vision = false;
     }
     {
       id = "gemma3:4b";
-      name = "Gemma 3 4B (Visão / Screenshots)";
-      desc = "local · ~3.1GB · visão";
+      name = "Gemma 3 4B";
+      desc = "visao e ocr";
       tool_call = false;
       reasoning = false;
       vision = true;
@@ -38,7 +38,7 @@ let
     {
       id = "deepseek-r1:8b";
       name = "DeepSeek R1 8B (Raciocínio · Xeon 32GB)";
-      desc = "local · ~4.9GB · raciocínio (Xeon)";
+      desc = "thinking";
       tool_call = false;
       reasoning = true;
       vision = false;
@@ -46,18 +46,26 @@ let
     {
       id = "cognitivecomputations/dolphin-mistral-nemo:12b";
       name = "Dolphin 2.9.4 Mistral Nemo 12B (Uncensored · Xeon 32GB)";
-      desc = "local · ~7.0GB · uncensored 12B (Xeon)";
+      desc = "uncensored";
       tool_call = true;
       reasoning = false;
       vision = false;
     }
     {
       id = "qwen3-vl:30b";
-      name = "Qwen 3.0 30B (Xeon 32GB)";
-      desc = "local · ~20.0GB · alta capacidade (Xeon)";
+      name = "Qwen 3.0 30B";
+      desc = "multimodal";
       tool_call = true;
       reasoning = false;
-      vision = false;
+      vision = true;
+    }
+    {
+      id = "minicpm-v";
+      name = "MiniCPM-V";
+      desc = "alta eficiência, multimodal";
+      tool_call = true;
+      reasoning = false;
+      vision = true;
     }
   ];
 
