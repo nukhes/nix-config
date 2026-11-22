@@ -17,7 +17,7 @@ _:
       vmCanonicalDir = "/var/lib/win11";
 
       # Template XML da VM fornecido pelo repositório
-      win11Template = ../../docs/win11-template.xml;
+      win11Template = ../../docs/x99-gtx-960/win11-template.xml;
 
       # ─────────────────────────────────────────────────────────────────
       # VETOR CPUID 0x40000000: assinatura KVMKVMKVM

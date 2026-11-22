@@ -78,7 +78,7 @@ documented in [docs/backup.md](docs/backup.md).
 ## windows 11 vfio vm (arcgis pro)
 
 The single-GPU passthrough virtual machine on `x99` (including VBIOS, ISO placement,
-Libvirt hooks, and emergency recovery) is documented in [docs/vfio-vm.md](docs/vfio-vm.md).
+Libvirt hooks, and emergency recovery) is documented in [docs/x99-gtx-960/vfio-vm.md](docs/x99-gtx-960/vfio-vm.md).
 
 ## remote build and deploy
 

@@ -77,6 +77,7 @@
                 },
             }
 
+
             def deep_merge(base, overrides):
                 merged = dict(base)
                 for key, value in overrides.items():
@@ -85,6 +86,7 @@
                     else:
                         merged[key] = value
                 return merged
+
 
             def load_json_dict(path):
                 if not os.path.exists(path):
@@ -102,6 +104,7 @@
                         file=sys.stderr,
                     )
                     return {}
+
 
             def write_json_atomic(path, data):
                 parent = os.path.dirname(path) or "."
@@ -124,11 +127,13 @@
                         except OSError:
                             pass
 
+
             def merge_config_file(path, overrides):
                 current = load_json_dict(path)
                 updated = deep_merge(current, overrides)
                 if os.path.islink(path) or not os.path.exists(path) or updated != current:
                     write_json_atomic(path, updated)
+
 
             def ensure_library_initialized():
                 metadata_db = os.path.join(LIBRARY_DIR, "metadata.db")
@@ -143,12 +148,14 @@
                     check=True,
                 )
 
+
             def main():
                 os.makedirs(CONFIG_DIR, exist_ok=True)
                 os.makedirs(LIBRARY_DIR, exist_ok=True)
                 ensure_library_initialized()
                 for filename, overrides in DESIRED_CONFIGS.items():
                     merge_config_file(os.path.join(CONFIG_DIR, filename), overrides)
+
 
             if __name__ == "__main__":
                 main()
