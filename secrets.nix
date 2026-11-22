@@ -37,5 +37,7 @@ builtins.listToAttrs (
       "vpn/tailscale/nukhes/key"
 
       "bitwarden/secrets"
+
+      "xmpp/nukhes/password"
     ]
 )
