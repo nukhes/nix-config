@@ -20,6 +20,19 @@ _: {
           "coretemp"
           "tp_smapi"
           "thinkpad_acpi"
+          "tcp_bbr"
+        ];
+
+        extraModulePackages = [
+          # Upstream nixpkgs tp_smapi uses a manual installPhase without kbuild's
+          # modules_install, skipping kmodigest (.ko.cer) expected by aggregateModules.
+          (config.boot.kernelPackages.tp_smapi.overrideAttrs (old: {
+            postInstall = (old.postInstall or "") + ''
+              for mod in "$out"/lib/modules/*/kernel/drivers/firmware/*.ko; do
+                ${lib.getExe pkgs.kmodigest} "$mod"
+              done
+            '';
+          }))
         ];
 
         blacklistedKernelModules = [
@@ -34,7 +47,6 @@ _: {
           "intel_idle.max_cstate=0"
           "iomem=relaxed"
           "devmem.allowed=1"
-          "lockdown=integrity"
           "mitigations=off"
           "nowatchdog"
           "nmi_watchdog=0"
@@ -67,10 +79,6 @@ _: {
           "net.core.default_qdisc" = "fq_codel";
           "net.ipv4.tcp_congestion_control" = "bbr";
         };
-
-        extraModprobeConfig = ''
-          options tcp_bbr
-        '';
       };
 
       security.pam.loginLimits = [
