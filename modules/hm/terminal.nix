@@ -18,7 +18,21 @@ _:
         noise = "play -n synth brownnoise mix synth sine amod 0.1";
         rebuild = "sudo nixos-rebuild switch --flake ${homeDirectory}/.nix-config#$(hostname)";
         cleanup = "sudo nix-collect-garbage -d && sudo nix-store --optimise -v";
-        upgrade = "cd ${homeDirectory}/.nix-config && nix flake update && sudo nixos-rebuild switch --flake .#$(hostname) && sudo nix-env --profile /nix/var/nix/profiles/system --delete-generations +2 && sudo nix-store --gc";
+        upgrade = lib.concatStringsSep " " [
+          "cd ${homeDirectory}/.nix-config"
+          "&& nix flake update"
+          "&& if sudo nixos-rebuild switch --flake .#$(hostname); then"
+          "sudo nix-env --profile /nix/var/nix/profiles/system --delete-generations +2"
+          "&& sudo nix-store --gc;"
+          "else"
+          "if git checkout -- flake.lock; then"
+          ''printf '\n\033[1;31m[upgrade] Erro no rebuild! flake.lock foi revertido (git checkout -- flake.lock).\033[0m\n' >&2;''
+          "else"
+          ''printf '\n\033[1;31m[upgrade] Erro no rebuild e falha ao reverter flake.lock!\033[0m\n' >&2;''
+          "fi;"
+          "false;"
+          "fi"
+        ];
         agenix-add = "nix run github:ryantm/agenix -- --edit";
         agenix-rekey = "nix run github:ryantm/agenix -- --rekey";
         nixfmt-run = "cd ~/.nix-config && nix run nixpkgs#statix -- fix . && nix run nixpkgs#nixfmt-tree -- .";

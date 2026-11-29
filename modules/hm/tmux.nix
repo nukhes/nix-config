@@ -10,10 +10,6 @@ _:
       terminal = "tmux-256color";
 
       extraConfig = ''
-        unbind C-b
-        set -g prefix M-space
-        bind M-space send-prefix
-
         set -g base-index 1
         setw -g pane-base-index 1
         set -g renumber-windows on
