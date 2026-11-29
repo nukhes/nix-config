@@ -12,6 +12,7 @@ _:
         size = 24;
         x11.enable = true;
         gtk.enable = true;
+        dotIcons.enable = false;
       };
 
       gtk.enable = true;

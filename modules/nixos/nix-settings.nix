@@ -31,6 +31,7 @@
         fallback = false;
         allow-import-from-derivation = false;
         auto-optimise-store = true;
+        use-xdg-base-directories = true;
         trusted-users = [
           "root"
           "user"

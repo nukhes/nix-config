@@ -1,11 +1,12 @@
 { config, inputs, ... }:
 
 {
-  nixos.modules.common = _: {
+  nixos.modules.common = { pkgs, ... }: {
     users = {
       users.user = {
         isNormalUser = true;
         group = "user";
+        shell = pkgs.zsh;
         extraGroups = [
           "networkmanager"
           "wheel"

@@ -11,7 +11,6 @@ _:
 
     let
       inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux;
-      inherit (config.home) homeDirectory;
       inherit (config.xdg) configHome;
 
       cfgDir = "${configHome}/vdirsyncer";
@@ -72,7 +71,7 @@ _:
       '';
 
       age.secrets.vdirsyncer = {
-        file = "${homeDirectory}/.nix-config/secrets/google/common/vdirsyncer.age";
+        file = ../../secrets/google/common/vdirsyncer.age;
         path = cfgFile;
         mode = "0600";
       };

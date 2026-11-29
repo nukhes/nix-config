@@ -12,6 +12,7 @@ in
 
     let
       hostname = config.networking.hostName;
+      userHome = config.users.users.user.home;
 
       allDevices = {
         x99.id = "IEU2MPE-TFUEDDX-MEXDGKN-SDRFKUQ-LTHGOIM-TK5N7UF-N7QNTNJ-INJJCAY";
@@ -36,8 +37,8 @@ in
         openDefaultPorts = true;
         user = "user";
         group = "user";
-        dataDir = "/home/user/var";
-        configDir = "/home/user/.config/syncthing";
+        dataDir = "${userHome}/var";
+        configDir = "${userHome}/.config/syncthing";
         key = config.age.secrets."syncthing-${hostname}-key".path;
         cert = config.age.secrets."syncthing-${hostname}-cert".path;
 
@@ -46,7 +47,7 @@ in
           folders = lib.genAttrs [ "vault" "work" "bib" "arc" ] (
             name:
             {
-              path = "/home/user/var/${name}";
+              path = "${userHome}/var/${name}";
               devices = remoteDeviceNames;
             }
             // lib.optionalAttrs (name == "vault") {

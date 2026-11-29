@@ -13,8 +13,9 @@ _:
       inherit (config.home) homeDirectory;
       inherit (pkgs.stdenv.hostPlatform) isLinux;
 
-      borgRepo = "${homeDirectory}/.local/share/borg";
-      borgPassphraseFile = "${homeDirectory}/.secrets/borg";
+      borgRepo = "${config.xdg.dataHome}/borg";
+      borgPassphraseFile = config.age.secrets.borg.path;
+      rcloneConfigFile = config.age.secrets.rclone.path;
 
       borgBackupScript = pkgs.writeShellScript "borg-backup" ''
         set -euo pipefail
@@ -162,8 +163,8 @@ _:
               printf 'Invalid hostname: %s\n' "$source_host" >&2
               exit 2
             fi
-            if [[ ! -r "${homeDirectory}/.config/rclone/rclone.conf" ]]; then
-              printf 'rclone config is missing: %s\n' "${homeDirectory}/.config/rclone/rclone.conf" >&2
+            if [[ ! -r "${rcloneConfigFile}" ]]; then
+              printf 'rclone config is missing: %s\n' "${rcloneConfigFile}" >&2
               exit 1
             fi
             mkdir -p "$BORG_REPO"
@@ -390,14 +391,13 @@ _:
 
       age.secrets = {
         rclone = {
-          file = "${homeDirectory}/.nix-config/secrets/google/common/rclone.age";
-          path = "${homeDirectory}/.config/rclone/rclone.conf";
+          file = ../../secrets/google/common/rclone.age;
+          path = "${config.xdg.configHome}/rclone/rclone.conf";
           mode = "0600";
         };
 
         borg = {
-          file = "${homeDirectory}/.nix-config/secrets/google/common/borg.age";
-          path = "${homeDirectory}/.secrets/borg";
+          file = ../../secrets/google/common/borg.age;
           mode = "0600";
         };
       };

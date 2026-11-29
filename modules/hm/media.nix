@@ -3,6 +3,7 @@ _:
 {
   hm.modules.common =
     {
+      config,
       lib,
       pkgs,
       ...
@@ -12,7 +13,7 @@ _:
       inherit (pkgs.stdenv.hostPlatform) isLinux isDarwin;
 
       commonAliases = {
-        splay = "spotify_player --cache-folder ~/.secrets/spotify";
+        splay = "spotify_player --cache-folder ${config.xdg.cacheHome}/spotify-player";
       };
 
       linuxAliases = {

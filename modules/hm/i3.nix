@@ -41,9 +41,16 @@ _:
 
           while true; do
             count="''${#SHOTS[@]}"
+            if command -v ai-repl >/dev/null 2>&1; then
+              menu=$'copiar\ncapturar mais\nenviar para ai\nenviar para ai (escolher modelo)\n'
+              lines=4
+            else
+              menu=$'copiar\ncapturar mais\n'
+              lines=2
+            fi
             choice="$(
-              printf 'copiar\ncapturar mais\nenviar ao gemini\nenviar ao ollama (local)\n' \
-                | rofi -dmenu -i -p "print ($count):" -lines 4
+              printf '%s' "$menu" \
+                | rofi -dmenu -i -p "print ($count):" -lines "$lines"
             )" || {
               rm -rf "$SHOT_DIR"
               exit 0
@@ -68,8 +75,8 @@ _:
                   rm -f "$next_file"
                 fi
                 ;;
-              "enviar ao gemini")
-                if prompt="$(rofi -dmenu -p "gemini ($count img):" -lines 0)"; then
+              "enviar para ai")
+                if prompt="$(rofi -dmenu -p "ai ($count img):" -lines 0)"; then
                   declare -a args=(-d "$SHOT_DIR")
                   for s in "''${SHOTS[@]}"; do
                     args+=(-i "$s")
@@ -77,19 +84,19 @@ _:
                   if [ -n "$prompt" ]; then
                     args+=(-- "$prompt")
                   fi
-                  exec alacritty --class gemini-repl -T "gemini" -e gemini-repl "''${args[@]}"
+                  exec alacritty --class ai-repl -T "ai-repl" -e ai-repl "''${args[@]}"
                 fi
                 ;;
-              "enviar ao ollama (local)")
-                if prompt="$(rofi -dmenu -p "ollama ($count img):" -lines 0)"; then
-                  declare -a args=(-m "ollama:gemma3:4b" -d "$SHOT_DIR")
+              "enviar para ai (escolher modelo)")
+                if prompt="$(rofi -dmenu -p "ai ($count img):" -lines 0)"; then
+                  declare -a args=(--pick -d "$SHOT_DIR")
                   for s in "''${SHOTS[@]}"; do
                     args+=(-i "$s")
                   done
                   if [ -n "$prompt" ]; then
                     args+=(-- "$prompt")
                   fi
-                  exec alacritty --class gemini-repl -T "gemini" -e gemini-repl "''${args[@]}"
+                  exec alacritty --class ai-repl -T "ai-repl" -e ai-repl "''${args[@]}"
                 fi
                 ;;
               *)
@@ -98,22 +105,6 @@ _:
                 ;;
             esac
           done
-        '';
-      };
-
-      gemini-rofi = pkgs.writeShellApplication {
-        name = "gemini-rofi";
-        runtimeInputs = with pkgs; [
-          rofi
-          alacritty
-        ];
-        text = ''
-          prompt="$(rofi -dmenu -p "gemini:" -lines 0)" || exit 0
-          if [ -n "$prompt" ]; then
-            exec alacritty --class gemini-repl -T "gemini" -e gemini-repl -- "$prompt"
-          else
-            exec alacritty --class gemini-repl -T "gemini" -e gemini-repl
-          fi
         '';
       };
 
@@ -229,14 +220,6 @@ _:
           window = {
             border = 1;
             titlebar = false;
-            commands = [
-              {
-                criteria = {
-                  class = "^gemini-repl$";
-                };
-                command = "floating enable, resize set 960 640, move position center";
-              }
-            ];
           };
 
           colors = lib.mkForce {
@@ -257,10 +240,9 @@ _:
               "${mod}+Shift+b" = "exec firefox";
               "${mod}+Shift+o" = "exec obsidian";
               "${mod}+Shift+c" = "exec code";
-              "${mod}+i" = "exec code ${config.home.homeDirectory}/.nix-config";
+              "${mod}+i" = "exec code ${config.home.sessionVariables.NIX_CONFIG_DIR}";
               "${mod}+Shift+f" = "exec alacritty -e yazi";
               "${mod}+Shift+s" = "exec --no-startup-id ${lib.getExe screenshot}";
-              "${mod}+Shift+g" = "exec --no-startup-id ${lib.getExe gemini-rofi}";
               "${mod}+space" = "exec rofi -show drun";
               "${mod}+Shift+space" =
                 "exec --no-startup-id sh -c 'f=\"$(rg --files --hidden --glob \"!.*\" ~ | rofi -dmenu -i -p \"files:\")\" && [ -n \"$f\" ] && xdg-open \"$f\"'";

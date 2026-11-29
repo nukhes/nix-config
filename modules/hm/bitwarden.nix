@@ -9,7 +9,6 @@ _:
       ...
     }:
     let
-      homeDirectory = config.home.homeDirectory;
       bwSecretPath = config.age.secrets.bitwarden.path;
 
       rbwPinentry = pkgs.writeShellScriptBin "pinentry-rbw" ''
@@ -60,8 +59,7 @@ _:
 
       age.secrets = {
         bitwarden = {
-          file = "${homeDirectory}/.nix-config/secrets/bitwarden/secrets.age";
-          path = "${homeDirectory}/.secrets/bitwarden/secrets.yaml";
+          file = ../../secrets/bitwarden/secrets.age;
           mode = "0600";
         };
       };

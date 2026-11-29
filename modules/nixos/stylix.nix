@@ -54,6 +54,7 @@ _:
           xresources.enable = true;
           feh.enable = false;
           firefox.profileNames = [ "default-profile" ];
+          gtk.flatpakSupport.enable = false;
           rofi.fonts.enable = false;
         };
       }

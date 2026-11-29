@@ -8,7 +8,7 @@ The VM is optimized for high-performance GIS workloads in **ArcGIS Pro** with na
 
 ## Storage Layout & Asset Placement
 
-All VM assets, disk images, ISOs, and firmware files reside under the canonical path `/var/lib/win11`, which is declaratively linked by NixOS (`systemd.tmpfiles.rules`) to the physical storage path configured in [`modules/nixos/x99-vfio.nix`](file:///home/user/.nix-config/modules/nixos/x99-vfio.nix) (`modules.x99.vfio.storageDir`):
+All VM assets, disk images, ISOs, and firmware files reside under the canonical path `/var/lib/win11`, which is declaratively linked by NixOS (`systemd.tmpfiles.rules`) to the physical storage path configured in [`modules/nixos/x99-vfio.nix`](../../modules/nixos/x99-vfio.nix) (`modules.x99.vfio.storageDir`):
 
 ```text
 /var/lib/win11/ (-> symlink to physical storage configured in NixOS)
@@ -26,7 +26,7 @@ All VM assets, disk images, ISOs, and firmware files reside under the canonical 
 └── rescue-host.sh         <-- Emergency script to restore host display via SSH
 ```
 
-A version-controlled copy of the Libvirt definition template is maintained in this repository at [`docs/win11-template.xml`](file:///home/user/.nix-config/docs/win11-template.xml).
+A version-controlled copy of the Libvirt definition template is maintained in this repository at [`win11-template.xml`](win11-template.xml).
 
 ### Where to Place the ISOs & VBIOS
 
@@ -55,7 +55,7 @@ Follow these steps once before launching the virtual machine:
 Rebuild the system to activate IOMMU (`intel_iommu=on`, `iommu=pt`), deploy the Libvirt hooks, and install the helper commands:
 
 ```bash
-cd ~/.nix-config
+cd ~/src/nix-config
 sudo nixos-rebuild boot --flake .#x99
 sudo reboot
 ```

@@ -28,7 +28,7 @@ mind if the local disk is damaged before the latest sync completes.
 
 Recovery requires both:
 
-- The Borg passphrase, provided by `~/.secrets/borg`.
+- The Borg passphrase, provided by `$XDG_RUNTIME_DIR/agenix/borg`.
 - The rclone configuration and Google Drive credentials, provided by
   `~/.config/rclone/rclone.conf`, when fetching from Drive.
 
@@ -79,7 +79,7 @@ the local Borg passphrase must be valid for that repository.
 1. Install this configuration and activate the common Home Manager module so
    `borg-recover`, Borg, and rclone are available.
 2. Restore/decrypt the `rclone` and `borg` age secrets. Confirm the resulting
-   files are `~/.config/rclone/rclone.conf` and `~/.secrets/borg`.
+   files are `~/.config/rclone/rclone.conf` and `$XDG_RUNTIME_DIR/agenix/borg`.
 3. Run `borg-recover fetch <old-hostname>` to download that host's repository.
 4. Run `borg-recover` and restore files into a separate directory.
 

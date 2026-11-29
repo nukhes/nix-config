@@ -61,12 +61,12 @@ on a fresh nixos installation with network access:
 sh -c "$(curl -sSL https://raw.githubusercontent.com/nukhes/nix-config/refs/heads/master/bootstrap.sh)"
 ```
 
-this clones the repo to `~/.nix-config` and runs `nixos-rebuild switch --flake .#$(hostname)`.
+this clones the repo to `~/src/nix-config` and runs `nixos-rebuild switch --flake .#$(hostname)`.
 
 ## local rebuild
 
 ```bash
-cd ~/.nix-config
+cd ~/src/nix-config
 sudo nixos-rebuild switch --flake .#$(hostname)
 ```
 
@@ -93,7 +93,7 @@ all of the following must be true before running the remote deploy command:
 
 1. **both machines are on the same network** (or reachable via tailscale).
 
-2. **the build host has the flake repository** cloned and up to date at `~/.nix-config`.
+2. **the build host has the flake repository** cloned and up to date at `~/src/nix-config`.
 
 3. **sshd is running on the target host.** the config enables `services.openssh.enable = true`
    in the common module, but after a fresh install the service may not be active yet.
@@ -131,7 +131,7 @@ all of the following must be true before running the remote deploy command:
 run from the build host (e.g. `x99`):
 
 ```bash
-cd ~/.nix-config
+cd ~/src/nix-config
 
 nixos-rebuild switch \
   --flake .#<target-hostname> \
@@ -227,8 +227,8 @@ but the target user's private ssh key (`~/.ssh/id_ed25519`) has permissions that
 fix the permissions on the target machine:
 ```bash
 # on the target
-sudo chmod 700 /home/user/.ssh
-sudo chmod 600 /home/user/.ssh/id_ed25519
+chmod 700 ~/.ssh
+chmod 600 ~/.ssh/id_ed25519
 ```
 
 ## secrets management
@@ -240,7 +240,7 @@ is used as the decryption identity (configured in `modules/nixos/user.nix`).
 to add a new secret:
 
 ```bash
-cd ~/.nix-config
+cd ~/src/nix-config
 agenix -e secrets/<name>.age
 ```
 
@@ -257,7 +257,7 @@ ssh host key must be added to agenix so it can decrypt secrets (e.g. tailscale a
 3. add the key to `secrets.nix` and include it in the `publicKeys` list.
 4. re-key all secrets using the agenix cli:
    ```bash
-   cd ~/.nix-config
+   cd ~/src/nix-config
    nix run github:ryantm/agenix -- -r
    ```
 5. run the deploy command again to start the failing services.

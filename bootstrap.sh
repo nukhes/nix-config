@@ -45,26 +45,27 @@ for dir in Desktop Downloads Templates Public Documents Music Pictures Videos Pr
 done
 
 # --- 2. Git Clone ---
-if [ -d "$HOME/.nix-config" ]; then
-    warn "$HOME/.nix-config already exists. Skipping clone step."
+NIX_CONFIG_DIR="${NIX_CONFIG_DIR:-$HOME/src/nix-config}"
+mkdir -p "$HOME/src" "$HOME/tmp" "$HOME/var"
+
+if [ -d "$NIX_CONFIG_DIR" ]; then
+    warn "$NIX_CONFIG_DIR already exists. Skipping clone step."
 else
     info "Cloning repository..."
     if ! command -v git >/dev/null 2>&1; then
         info "Git is not installed. Using nix-shell to provide git..."
-        nix-shell -p git --run "git clone git@github.com:nukhes/nix-config.git $HOME/.nix-config"
+        nix-shell -p git --run "git clone git@github.com:nukhes/nix-config.git \"$NIX_CONFIG_DIR\""
     else
-        git clone git@github.com:nukhes/nix-config.git "$HOME/.nix-config"
+        git clone git@github.com:nukhes/nix-config.git "$NIX_CONFIG_DIR"
     fi
 fi
 
 # --- 3. NixOS Rebuild ---
 info "Applying NixOS configuration for $HOST..."
-cd "$HOME/.nix-config"
+cd "$NIX_CONFIG_DIR"
 sudo nixos-rebuild switch --flake ".#$HOST"
 
 # Ensure user can manage tailscale without sudo
 sudo tailscale set --operator="$USER"
-
-mkdir -p "$HOME/src" "$HOME/tmp" "$HOME/var"
 
 info "Bootstrap successfully completed!"
