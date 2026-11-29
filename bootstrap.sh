@@ -66,4 +66,6 @@ sudo nixos-rebuild switch --flake ".#$HOST"
 user=$(cat /etc/passwd | grep "$USER" | cut -d: -f1)
 sudo tailscale set --operator="$nome"
 
+mkdir -p "$HOME/src" "$HOME/tmp" "$HOME/var"
+
 info "Bootstrap successfully completed!"

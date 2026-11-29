@@ -38,7 +38,7 @@ _:
         enable = true;
         download = "${home}/tmp";
         desktop = home;
-        documents = "${home}/bib";
+        documents = "${home}/var/bib";
         music = home;
         pictures = home;
         publicShare = home;
