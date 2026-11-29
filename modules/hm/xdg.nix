@@ -16,9 +16,19 @@ _:
     lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
       home.sessionVariables = {
         LESSHISTFILE = "-";
+
+        # keep home folder clean
         ZDOTDIR = "${config.xdg.configHome}/zsh";
         CARGO_HOME = "${config.xdg.dataHome}/cargo";
         GOPATH = "${config.xdg.dataHome}/go";
+        CARGO_HOME = "${config.xdg.dataHome}/cargo";
+        RUSTUP_HOME = "${config.xdg.dataHome}/rustup";
+        DOTNET_CLI_HOME = "${config.xdg.dataHome}/dotnet";
+        NPM_CONFIG_CACHE = "${config.xdg.cacheHome}/npm";
+        ANDROID_USER_HOME = "${config.xdg.dataHome}/android";
+        GNUPGHOME = "${config.xdg.dataHome}/gnupg";
+        LESSHISTFILE = "-"; # Evita criar .lesshst
+        WGETRC = "${config.xdg.configHome}/wgetrc";
         NPM_CONFIG_USERCONFIG = "${config.xdg.configHome}/npm/npmrc";
       };
 
