@@ -17,7 +17,12 @@ in
       udisks2.enable = true;
       gvfs.enable = true;
       tumbler.enable = true;
-      displayManager.ly.enable = true;
+      displayManager.ly = {
+        enable = true;
+        settings = {
+          xauthority_path = "/run/user/$USER_ID/Xauthority";
+        };
+      };
       speechd.enable = false;
       tailscale = {
         enable = true;
