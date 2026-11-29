@@ -9,7 +9,7 @@
     let
       calibrePkg = pkgs.calibre.override { unrarSupport = true; };
       calibreConfigDir = "${config.xdg.configHome}/calibre";
-      calibreLibraryDir = "${config.xdg.dataHome}/calibre-library";
+      calibreLibraryDir = "${config.xdg.dataHome}/calibre/library";
 
       configureCalibreScript =
         pkgs.writers.writePython3 "configure-calibre" { flakeIgnore = [ "E501" ]; }

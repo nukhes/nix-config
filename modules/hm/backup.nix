@@ -260,7 +260,7 @@ _:
         set -euo pipefail
 
         for remote in p052 p322814; do
-          MOUNT="${homeDirectory}/.gdrive/$remote"
+          MOUNT="${homeDirectory}/var/gdrive/$remote"
           mkdir -p "$MOUNT"
           ${pkgs.rclone}/bin/rclone mount "$remote:" "$MOUNT" \
             --vfs-cache-mode writes \
@@ -291,7 +291,7 @@ _:
 
       systemd.user.services.rclone-mount = {
         Unit = {
-          Description = "mount google drive at ~/.gdrive/*";
+          Description = "mount google drive";
           After = [ "network-online.target" ];
           Wants = [ "network-online.target" ];
           Before = [ "sleep.target" ];
@@ -303,7 +303,7 @@ _:
           ExecStop = toString (
             pkgs.writeShellScript "rclone-umount" ''
               for remote in p052 p322814; do
-                ${pkgs.util-linux}/bin/umount -l "${homeDirectory}/.gdrive/$remote" || true
+                ${pkgs.util-linux}/bin/umount -l "${homeDirectory}/var/gdrive/$remote" || true
               done
             ''
           );

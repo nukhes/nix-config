@@ -27,11 +27,11 @@ _:
         WGETRC = "${config.xdg.configHome}/wgetrc";
         NPM_CONFIG_USERCONFIG = "${config.xdg.configHome}/npm/npmrc";
         CUDA_CACHE_PATH = "${config.xdg.cacheHome}/nv";
-        VSCODE_PORTABLE = "${config.xdg.dataHome}/vscode";
         HISTFILE = "${config.xdg.stateHome}/bash/history";
         VIMINIT = "set viminfofile=${config.xdg.stateHome}/viminfo";
         PYTHON_HISTORY = "${config.xdg.stateHome}/python_history";
         ICEAUTHORITY = "${config.xdg.cacheHome}/ICEauthority";
+        GEMINI_CLI_HOME = "${config.xdg.configHome}/gemini";
       };
 
       xdg.userDirs = {

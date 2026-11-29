@@ -15,9 +15,9 @@ _:
       inherit (config.xdg) configHome;
 
       cfgDir = "${configHome}/vdirsyncer";
+      calDir = "${configHome}/ics";
       cfgFile = "${cfgDir}/config";
       tokenFile = "${cfgDir}/google_token.json";
-      calDir = "${homeDirectory}/.ics/unicamp";
 
       initScript = pkgs.writeShellScript "vdirsyncer-init-script" ''
         timeout=30

@@ -17,8 +17,8 @@ _:
       ...
     }:
     let
-      zoteroRootDir = "${config.home.homeDirectory}/.zotero/zotero";
-      zoteroLibraryDir = "${config.home.homeDirectory}/.local/share/zotero-library";
+      zoteroRootDir = "${config.xdg.dataHome}/zotero/root";
+      zoteroLibraryDir = "${config.xdg.dataHome}/zotero/library";
 
       # Contorno temporário (remover junto com a exceção do firefox-esr-140 acima):
       # pkgs.zotero baixa `firefox-onecrl` via web.archive.org (não presente no cache
