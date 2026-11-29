@@ -29,6 +29,12 @@ _:
         HISTFILE = "${config.xdg.stateHome}/bash-history";
         CUDA_CACHE_PATH = "${config.xdg.cacheHome}/nv";
         VSCODE_PORTABLE = "${config.xdg.dataHome}/vscode";
+        HISTFILE = "${config.xdg.stateHome}/bash/history";
+        VIMINIT = "set viminfofile=${config.xdg.stateHome}/viminfo";
+        CUDA_CACHE_PATH = "${config.xdg.cacheHome}/nv";
+        PYTHON_HISTORY = "${config.xdg.stateHome}/python_history";
+        XAUTHORITY = "${config.xdg.runtimeDir}/Xauthority";
+        ICEAUTHORITY = "${config.xdg.runtimeDir}/ICEauthority";
       };
 
       xdg.userDirs = {

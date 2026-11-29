@@ -36,7 +36,7 @@ in
         openDefaultPorts = true;
         user = "user";
         group = "users";
-        dataDir = "/home/user";
+        dataDir = "/home/user/var";
         configDir = "/home/user/.config/syncthing";
 
         settings = {
@@ -44,7 +44,7 @@ in
           folders = lib.genAttrs [ "vault" "work" "bib" "arc" ] (
             name:
             {
-              path = "/home/user/${name}";
+              path = "/home/user/var/${name}";
               devices = remoteDeviceNames;
             }
             // lib.optionalAttrs (name == "vault") {

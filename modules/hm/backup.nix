@@ -65,7 +65,7 @@ _:
           --exclude '**/mozilla/firefox/Pending Pings' \
           "::$ARCHIVE" \
 
-          "${homeDirectory}/vault" \
+          "${homeDirectory}/var" \
           "${homeDirectory}/.config/mozilla"
 
         echo "[borg] pruning old archives"
