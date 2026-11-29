@@ -26,6 +26,9 @@ _:
         GNUPGHOME = "${config.xdg.dataHome}/gnupg";
         WGETRC = "${config.xdg.configHome}/wgetrc";
         NPM_CONFIG_USERCONFIG = "${config.xdg.configHome}/npm/npmrc";
+        HISTFILE = "${config.xdg.stateHome}/bash-history";
+        CUDA_CACHE_PATH = "${config.xdg.cacheHome}/nv";
+        VSCODE_PORTABLE = "${config.xdg.dataHome}/vscode";
       };
 
       xdg.userDirs = {
