@@ -3,9 +3,7 @@ _:
 {
   nixos.modules.hackbook =
     {
-      config,
       pkgs,
-      lib,
       ...
     }:
     {
@@ -40,15 +38,11 @@ _:
       };
 
       systemd.services.disable-prochot = {
-        description = "Disable BD_PROCHOT and apply PowerTop auto-tune";
+        description = "Disable BD_PROCHOT";
         after = [ "systemd-modules-load.service" ];
         wantedBy = [ "multi-user.target" ];
-        path = with pkgs; [
-          msr-tools
-          powertop
-        ];
+        path = [ pkgs.msr-tools ];
         script = ''
-          powertop --auto-tune
           wrmsr -a 0x1FC 0x4005a
         '';
         serviceConfig = {

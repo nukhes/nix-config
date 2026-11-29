@@ -1,7 +1,6 @@
 _: {
   nixos.modules.hackbook = { pkgs, ... }: {
     environment.systemPackages = with pkgs; [
-      brightnessctl
       powertop
     ];
 

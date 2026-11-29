@@ -2,10 +2,6 @@ _:
 
 {
   hm.modules.common = _: {
-    home.sessionVariablesExtra = ''
-      [ -f "$HOME/.secrets/google/henriquealvesp052/gemini-api" ] && export GEMINI_API_KEY="$(cat "$HOME/.secrets/google/henriquealvesp052/gemini-api")"
-    '';
-
     programs.zed-editor = {
       enable = true;
 

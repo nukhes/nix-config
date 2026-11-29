@@ -2,21 +2,25 @@
 
 {
   darwin.modules.common = _: {
+    nixpkgs.config.allowUnfree = true;
+
     nix = {
       enable = true;
       settings.experimental-features = "nix-command flakes";
     };
 
-    system.stateVersion = 5;
+    system = {
+      primaryUser = "pedro";
+      stateVersion = 5;
+      defaults = {
+        dock.autohide = true;
+        finder.AppleShowAllExtensions = true;
+      };
+    };
 
     networking = {
       hostName = "darwin";
       computerName = "darwin";
-    };
-
-    system.defaults = {
-      dock.autohide = true;
-      finder.AppleShowAllExtensions = true;
     };
 
     users.users.pedro = {

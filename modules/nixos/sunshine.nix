@@ -3,7 +3,6 @@ _:
 {
   nixos.modules.x99 =
     {
-      config,
       pkgs,
       lib,
       ...

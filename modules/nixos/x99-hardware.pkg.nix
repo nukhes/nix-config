@@ -26,30 +26,32 @@
     extraModulePackages = [ ];
   };
 
-  fileSystems."/" = {
-    device = "/dev/disk/by-uuid/08b7b247-64fa-4cb8-8413-08d584ac25f6";
-    fsType = "ext4";
-  };
+  fileSystems = {
+    "/" = {
+      device = "/dev/disk/by-uuid/08b7b247-64fa-4cb8-8413-08d584ac25f6";
+      fsType = "ext4";
+    };
 
-  fileSystems."/boot" = {
-    device = "/dev/disk/by-uuid/58DD-F000";
-    fsType = "vfat";
-    options = [
-      "fmask=0077"
-      "dmask=0077"
-    ];
-  };
+    "/boot" = {
+      device = "/dev/disk/by-uuid/58DD-F000";
+      fsType = "vfat";
+      options = [
+        "fmask=0077"
+        "dmask=0077"
+      ];
+    };
 
-  fileSystems."/mnt/kootion512" = {
-    device = "/dev/disk/by-uuid/c4095e1b-f404-4007-bdf6-90b739f09d8e";
-    fsType = "ext4";
-    options = [ "nofail" ];
-  };
+    "/mnt/kootion512" = {
+      device = "/dev/disk/by-uuid/c4095e1b-f404-4007-bdf6-90b739f09d8e";
+      fsType = "ext4";
+      options = [ "nofail" ];
+    };
 
-  fileSystems."/mnt/toshiba300" = {
-    device = "/dev/disk/by-uuid/850f918f-0e1e-4a21-b0a3-da64a2728943";
-    fsType = "ext4";
-    options = [ "nofail" ];
+    "/mnt/toshiba300" = {
+      device = "/dev/disk/by-uuid/850f918f-0e1e-4a21-b0a3-da64a2728943";
+      fsType = "ext4";
+      options = [ "nofail" ];
+    };
   };
 
   systemd.tmpfiles.rules = [

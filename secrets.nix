@@ -34,7 +34,7 @@ builtins.listToAttrs (
       "google/henriquealvesp052/gemini-api"
       "google/henriquealvesp052/openrouter-api"
 
-      "vpn/tailscale/nukhes/key"
+      "tailscale/nukhes/key"
 
       "bitwarden/secrets"
 

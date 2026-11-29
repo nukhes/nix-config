@@ -2,10 +2,13 @@ _:
 
 {
   hm.modules.common =
-    { config, lib, ... }:
     {
-      stylix.targets.rofi.fonts.enable = false;
-
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
       programs.rofi = {
         enable = true;
         settings = {

@@ -70,7 +70,6 @@ _:
         nv = "vim ~/.nix-config";
         bye = "DISPLAY=:0 xset dpms force off";
         wttr = "curl -s \"wttr.in/Barao_Geraldo\"";
-        library-organize = "nix-shell -p 'python3.withPackages (ps: [ ps.pyyaml ])' --run 'python3 ${homeDirectory}/library/organize_books.py books'";
       };
 
       mountKindle = pkgs.writeShellApplication {
@@ -85,7 +84,7 @@ _:
 
         text = ''
           ip="''${1:-''${KINDLE_IP:-}}"
-          mount_dir="${homeDirectory}/.kindle"
+          mount_dir="''${XDG_RUNTIME_DIR:-/tmp}/kindle"
 
           mkdir -p "$mount_dir"
 
@@ -126,7 +125,6 @@ _:
           dust
           wget
           nixfmt
-          fastfetch
           duckdb
           tailscale
           android-tools
@@ -136,101 +134,103 @@ _:
           xpra
         ];
 
-      programs.zsh.enable = lib.mkIf isDarwin true;
-
-      programs.bash = {
-        enable = lib.mkIf isLinux true;
-        initExtra = "";
-      };
-
       home.shellAliases = aliases // gitAliases // (lib.optionalAttrs isLinux nixAliases);
 
-      programs.git = {
-        enable = true;
-        lfs.enable = true;
-        settings = {
-          user.name = "Pedro Henrique";
-          user.email = "79018158+nukhes@users.noreply.github.com";
-          init.defaultBranch = "main";
-          pull.rebase = false;
-          rebase.autoStash = true;
+      programs = {
+        zsh.enable = lib.mkIf isDarwin true;
+
+        bash = {
+          enable = lib.mkIf isLinux true;
+          historyFile = "${config.xdg.stateHome}/bash/history";
         };
-        includes = [
-          {
-            condition = "gitdir:${homeDirectory}/.nix-config/";
-            contents = {
-              core = {
-                hooksPath = ".githooks";
+
+        git = {
+          enable = true;
+          lfs.enable = true;
+          settings = {
+            user.name = "Pedro Henrique";
+            user.email = "79018158+nukhes@users.noreply.github.com";
+            init.defaultBranch = "main";
+            pull.rebase = false;
+            rebase.autoStash = true;
+          };
+          includes = [
+            {
+              condition = "gitdir:${homeDirectory}/.nix-config/";
+              contents = {
+                core = {
+                  hooksPath = ".githooks";
+                };
+              };
+            }
+          ];
+        };
+
+        gh.enable = true;
+
+        qalculate = {
+          enable = true;
+          settings = {
+            General = {
+              colorize = 1;
+              precision = 10;
+              save_definitions_on_exit = 0;
+              save_mode_on_exit = 1;
+            };
+            Mode = {
+              angle_unit = 1;
+              calculate_as_you_type = 1;
+              max_deci = -1;
+              min_deci = 0;
+              number_base = 10;
+            };
+          };
+        };
+
+        fastfetch = {
+          enable = true;
+          settings = {
+            display = {
+              separator = " ";
+              color = {
+                keys = "blue";
+                title = "magenta";
               };
             };
-          }
-        ];
-      };
-
-      programs.gh.enable = true;
-
-      programs.qalculate = {
-        enable = true;
-        settings = {
-          General = {
-            colorize = 1;
-            precision = 10;
-            save_definitions_on_exit = 0;
-            save_mode_on_exit = 1;
+            modules = [
+              "title"
+              {
+                type = "os";
+                key = "os  ";
+              }
+              {
+                type = "kernel";
+                key = "ker ";
+              }
+              {
+                type = "uptime";
+                key = "up  ";
+              }
+              {
+                type = "packages";
+                key = "pkgs";
+              }
+              {
+                type = "wm";
+                key = "wm  ";
+              }
+              {
+                type = "terminal";
+                key = "term";
+              }
+              {
+                type = "memory";
+                key = "mem ";
+              }
+              "break"
+              "colors"
+            ];
           };
-          Mode = {
-            angle_unit = 1;
-            calculate_as_you_type = 1;
-            max_deci = -1;
-            min_deci = 0;
-            number_base = 10;
-          };
-        };
-      };
-
-      programs.fastfetch = {
-        enable = true;
-        settings = {
-          display = {
-            separator = " ";
-            color = {
-              keys = "blue";
-              title = "magenta";
-            };
-          };
-          modules = [
-            "title"
-            {
-              type = "os";
-              key = "os  ";
-            }
-            {
-              type = "kernel";
-              key = "ker ";
-            }
-            {
-              type = "uptime";
-              key = "up  ";
-            }
-            {
-              type = "packages";
-              key = "pkgs";
-            }
-            {
-              type = "wm";
-              key = "wm  ";
-            }
-            {
-              type = "terminal";
-              key = "term";
-            }
-            {
-              type = "memory";
-              key = "mem ";
-            }
-            "break"
-            "colors"
-          ];
         };
       };
     };

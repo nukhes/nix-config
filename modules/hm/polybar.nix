@@ -2,13 +2,13 @@ _:
 
 {
   hm.modules.common =
-    { pkgs, ... }:
+    { lib, pkgs, ... }:
 
     let
       fg = "\${colors.base05}";
       bg = "\${colors.base00}";
     in
-    {
+    lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
       services.polybar = {
         enable = true;
         package = pkgs.polybar.override {

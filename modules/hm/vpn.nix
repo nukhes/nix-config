@@ -1,7 +1,9 @@
 _:
 
 {
-  hm.modules.common = _: {
-    services.tailscale-systray.enable = true;
-  };
+  hm.modules.common =
+    { lib, pkgs, ... }:
+    lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+      services.tailscale-systray.enable = true;
+    };
 }

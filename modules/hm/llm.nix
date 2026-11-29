@@ -8,7 +8,7 @@ let
   #   2. O prompt CLI rápido (gemini-repl · Super+Shift+G / Super+Shift+S)
   #   3. O OpenCode (~/.config/opencode/opencode.json · providers ollama & google)
   # ============================================================================
-  defaultGeminiModel = "gemini-3-flash-preview";
+  defaultGeminiModel = "gemini-3.8-flash";
 
   ollamaModels = [
     {
@@ -637,104 +637,112 @@ in
       };
     in
     {
-      home.packages = [
-        inputs.antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system}.google-antigravity-cli
-        gemini-repl
-      ];
+      home = {
+        packages = [
+          inputs.antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system}.google-antigravity-cli
+          gemini-repl
+        ];
 
-      home.file.".gemini/antigravity-cli/settings.json" = {
-        force = true;
-        text = builtins.toJSON {
-          agentMode = "accept-edits";
-          artifactReviewPolicy = "always-proceed";
-          toolPermission = "always-proceed";
+        file.".gemini/antigravity-cli/settings.json" = {
+          force = true;
+          text = builtins.toJSON {
+            agentMode = "accept-edits";
+            artifactReviewPolicy = "always-proceed";
+            toolPermission = "always-proceed";
 
-          allowNonWorkspaceAccess = true;
-          trustedWorkspaces = [ ];
+            allowNonWorkspaceAccess = true;
+            trustedWorkspaces = [ ];
 
-          permissions = {
-            allow = [ "command(*)" ];
-          };
+            permissions = {
+              allow = [ "command(*)" ];
+            };
 
-          editor = "vim";
-          editorMode = "vim";
-          enableTelemetry = false;
-          model = "Claude Opus 4.6 (Thinking)";
-          runningLightSpeed = "off";
-          showFeedbackSurvey = false;
-          showTips = false;
-          verbosity = "low";
-        };
-      };
-
-      home.shellAliases = {
-        agy = "agy --dangerously-skip-permissions";
-      };
-
-      programs.claude-code = {
-        enable = true;
-        configDir = "${configHome}/claude";
-      };
-
-      programs.opencode = {
-        enable = true;
-        enableMcpIntegration = true;
-        validateFiles = {
-          config = true;
-          cli = true;
-        };
-        # Workaround until Stylix migrates from programs.opencode.tui to programs.opencode.cli
-        tui = lib.mkForce { };
-        cli = lib.mkIf (config.stylix.enable or false) {
-          theme = {
-            name = lib.mkDefault "stylix";
-            mode = lib.mkDefault (
-              if config.stylix.polarity == "either" then "system" else config.stylix.polarity
-            );
+            editor = "vim";
+            editorMode = "vim";
+            enableTelemetry = false;
+            model = "Claude Opus 4.6 (Thinking)";
+            runningLightSpeed = "off";
+            showFeedbackSurvey = false;
+            showTips = false;
+            verbosity = "low";
           };
         };
-        settings = {
-          model = "google/${defaultGeminiModel}";
-          agents.title.model = "google/gemini-3.1-flash-lite-preview";
-          providers = {
-            google = {
-              settings = {
-                apiKey = "{file:${geminiKeyPath}}";
-              };
-              models = builtins.listToAttrs (
-                map (m: {
-                  name = m.id;
-                  value = {
-                    inherit (m) name;
-                  };
-                }) geminiModels
+
+        shellAliases = {
+          agy = "agy --dangerously-skip-permissions";
+        };
+
+        sessionVariablesExtra = ''
+          [ -f "${geminiKeyPath}" ] && export GEMINI_API_KEY="$(cat "${geminiKeyPath}")"
+        '';
+      };
+
+      programs = {
+        claude-code = {
+          enable = true;
+          configDir = "${configHome}/claude";
+        };
+
+        opencode = {
+          enable = true;
+          enableMcpIntegration = true;
+          validateFiles = {
+            config = true;
+            cli = true;
+          };
+          # Workaround until Stylix migrates from programs.opencode.tui to programs.opencode.cli
+          tui = lib.mkForce { };
+          cli = lib.mkIf (config.stylix.enable or false) {
+            theme = {
+              name = lib.mkDefault "stylix";
+              mode = lib.mkDefault (
+                if config.stylix.polarity == "either" then "system" else config.stylix.polarity
               );
             };
-            ollama = {
-              name = "Ollama (Local Xeon E5-2676 / GTX 960)";
-              settings = {
-                baseURL = "http://127.0.0.1:11434/v1";
+          };
+          settings = {
+            model = "google/${defaultGeminiModel}";
+            agents.title.model = "google/${defaultGeminiModel}";
+            providers = {
+              google = {
+                settings = {
+                  apiKey = "{file:${geminiKeyPath}}";
+                };
+                models = builtins.listToAttrs (
+                  map (m: {
+                    name = m.id;
+                    value = {
+                      inherit (m) name;
+                    };
+                  }) geminiModels
+                );
               };
-              models = builtins.listToAttrs (
-                map (m: {
-                  name = m.id;
-                  value = {
-                    inherit (m) name;
-                    capabilities = {
-                      tools = m.tool_call;
-                      input = [ "text" ] ++ lib.optional m.vision "image";
-                      output = [ "text" ];
-                      reasoning = {
-                        supported = m.reasoning;
+              ollama = {
+                name = "Ollama (Local Xeon E5-2676 / GTX 960)";
+                settings = {
+                  baseURL = "http://127.0.0.1:11434/v1";
+                };
+                models = builtins.listToAttrs (
+                  map (m: {
+                    name = m.id;
+                    value = {
+                      inherit (m) name;
+                      capabilities = {
+                        tools = m.tool_call;
+                        input = [ "text" ] ++ lib.optional m.vision "image";
+                        output = [ "text" ];
+                        reasoning = {
+                          supported = m.reasoning;
+                        };
+                      };
+                      limit = {
+                        context = 16384;
+                        output = 8192;
                       };
                     };
-                    limit = {
-                      context = 16384;
-                      output = 8192;
-                    };
-                  };
-                }) ollamaModels
-              );
+                  }) ollamaModels
+                );
+              };
             };
           };
         };

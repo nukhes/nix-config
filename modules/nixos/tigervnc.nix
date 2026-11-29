@@ -20,14 +20,18 @@ _:
     let
       xrandr = "${pkgs.xrandr}/bin/xrandr";
 
-      setX200Resolution = pkgs.writeShellScriptBin "x99-res-x200" ''
-        set -euo pipefail
-        for f in /run/user/1000/lyxauth "$HOME/.Xauthority"; do
-          if [ -r "$f" ]; then
+      xauthLookup = ''
+        for f in "''${XAUTHORITY:-}" "/run/user/$(id -u)/Xauthority" /run/user/1000/lyxauth "$HOME/.Xauthority"; do
+          if [ -n "$f" ] && [ -r "$f" ]; then
             export XAUTHORITY="$f"
             break
           fi
         done
+      '';
+
+      setX200Resolution = pkgs.writeShellScriptBin "x99-res-x200" ''
+        set -euo pipefail
+        ${xauthLookup}
         export DISPLAY="''${DISPLAY:-:0}"
 
         OUTPUT=$(${xrandr} --query 2>/dev/null | grep ' connected' | head -1 | awk '{print $1}')
@@ -60,12 +64,7 @@ _:
 
       restoreResolution = pkgs.writeShellScriptBin "x99-res-restore" ''
         set -euo pipefail
-        for f in /run/user/1000/lyxauth "$HOME/.Xauthority"; do
-          if [ -r "$f" ]; then
-            export XAUTHORITY="$f"
-            break
-          fi
-        done
+        ${xauthLookup}
         export DISPLAY="''${DISPLAY:-:0}"
 
         OUTPUT=$(${xrandr} --query 2>/dev/null | grep ' connected' | head -1 | awk '{print $1}')
@@ -94,16 +93,13 @@ _:
 
       x0vncserverRunner = pkgs.writeShellScript "x0vncserver-run" ''
         set -euo pipefail
-        for f in /run/user/1000/lyxauth "$HOME/.Xauthority"; do
-          if [ -r "$f" ]; then
-            export XAUTHORITY="$f"
-            break
-          fi
-        done
+        ${xauthLookup}
         export DISPLAY="''${DISPLAY:-:0}"
 
         SECURITY_ARGS=()
-        if [ -f "$HOME/.vnc/passwd" ]; then
+        if [ -f "''${XDG_CONFIG_HOME:-$HOME/.config}/tigervnc/passwd" ]; then
+          SECURITY_ARGS+=("-PasswordFile" "''${XDG_CONFIG_HOME:-$HOME/.config}/tigervnc/passwd" "-SecurityTypes" "VncAuth,TLSVnc")
+        elif [ -f "$HOME/.vnc/passwd" ]; then
           SECURITY_ARGS+=("-PasswordFile" "$HOME/.vnc/passwd" "-SecurityTypes" "VncAuth,TLSVnc")
         else
           SECURITY_ARGS+=("-SecurityTypes" "None")
@@ -148,7 +144,7 @@ _:
     };
 
   hm.modules.common =
-    { pkgs, ... }:
+    { lib, pkgs, ... }:
     let
       x99Connect = pkgs.writeShellScriptBin "x99-vnc" ''
         set -euo pipefail
@@ -284,7 +280,9 @@ _:
             ;;
         esac
 
-        if [ -f "$HOME/.vnc/passwd" ]; then
+        if [ -f "''${XDG_CONFIG_HOME:-$HOME/.config}/tigervnc/passwd" ]; then
+          VNC_PARAMS+=("-PasswordFile" "''${XDG_CONFIG_HOME:-$HOME/.config}/tigervnc/passwd")
+        elif [ -f "$HOME/.vnc/passwd" ]; then
           VNC_PARAMS+=("-PasswordFile" "$HOME/.vnc/passwd")
         fi
 
@@ -294,20 +292,14 @@ _:
           "''${EXTRA_ARGS[@]}" \
           "$TARGET::$SERVER_PORT"
       '';
-
-      vncX99 = pkgs.writeShellScriptBin "vnc-x99" ''
-        exec ${x99Connect}/bin/x99-vnc "$@"
-      '';
     in
-    {
+    lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
       home.packages = [
         x99Connect
-        vncX99
       ];
 
       home.shellAliases = {
         vnc-x99 = "x99-vnc";
-        x99-vnc = "x99-vnc";
         vnc-x99-low = "x99-vnc --low-bw";
         x99-vnc-low = "x99-vnc --low-bw";
         vnc-x99-lan = "x99-vnc --lan";

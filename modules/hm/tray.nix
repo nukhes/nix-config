@@ -1,22 +1,18 @@
-{ lib, ... }:
+_:
 
 {
   hm.modules.common =
     {
       lib,
+      pkgs,
       osConfig ? null,
       ...
     }:
     let
       hasBluetooth = osConfig != null && (osConfig.hardware.bluetooth.enable or false);
-      hasWifi =
-        osConfig != null
-        && (
-          (osConfig.networking.wifi.enable or false)
-          || (osConfig.networking.networkmanager.wifi.powersave or null != null)
-        );
+      hasWifi = osConfig != null && (osConfig.networking.wifi.enable or false);
     in
-    {
+    lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
       # Bluetooth tray applet (blueman-applet) for hosts with Bluetooth
       services.blueman-applet = {
         enable = lib.mkIf hasBluetooth true;

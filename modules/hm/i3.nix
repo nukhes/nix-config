@@ -172,11 +172,10 @@ _:
       ) { } (lib.range 0 9);
 
     in
-    {
+    lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
       home.packages = with pkgs; [
         brightnessctl
         maim
-        xclip
         xset
         feh
         snixembed
@@ -209,7 +208,7 @@ _:
               notification = false;
             }
             {
-              command = "feh --bg-fill '${solid-bg}'";
+              command = "feh --no-fehbg --bg-fill '${solid-bg}'";
               always = true;
               notification = false;
             }
@@ -264,7 +263,7 @@ _:
               "${mod}+Shift+g" = "exec --no-startup-id ${lib.getExe gemini-rofi}";
               "${mod}+space" = "exec rofi -show drun";
               "${mod}+Shift+space" =
-                "exec --no-startup-id xdg-open \"\$(rg --files --hidden --glob '!.*' ~ | rofi -dmenu -i -p 'files:')\"";
+                "exec --no-startup-id sh -c 'f=\"$(rg --files --hidden --glob \"!.*\" ~ | rofi -dmenu -i -p \"files:\")\" && [ -n \"$f\" ] && xdg-open \"$f\"'";
 
               "XF86MonBrightnessUp" = "exec --no-startup-id brightnessctl set +5%";
               "XF86MonBrightnessDown" = "exec --no-startup-id brightnessctl set 5%-";
@@ -286,7 +285,7 @@ _:
 
               "${mod}+d" = "floating toggle";
 
-              "${mod}+Shift+q" = "exec i3-lock";
+              "${mod}+Shift+q" = "exec i3lock";
               "--release ${mod}+Shift+x" = "exec --no-startup-id sleep 0.2 && xset dpms force off";
               "${mod}+Shift+r" = "restart";
               "${mod}+Shift+e" =

@@ -19,6 +19,7 @@ _:
     let
       zoteroRootDir = "${config.xdg.dataHome}/zotero/root";
       zoteroLibraryDir = "${config.xdg.dataHome}/zotero/library";
+      zoteroPapersDir = "${config.home.homeDirectory}/var/bib/papers";
 
       # Contorno temporário (remover junto com a exceção do firefox-esr-140 acima):
       # pkgs.zotero baixa `firefox-onecrl` via web.archive.org (não presente no cache
@@ -46,6 +47,20 @@ _:
             '';
           });
 
+      # Wrapper leve para forçar o Zotero (Gecko 140, sem suporte XDG) a usar o
+      # perfil dentro de XDG_DATA_HOME em vez de criar ~/.zotero e ~/Zotero.
+      zoteroWrapped = pkgs.symlinkJoin {
+        name = "zotero-wrapped";
+        paths = [ zoteroPkg ];
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        postBuild = ''
+          rm "$out/bin/zotero"
+          makeWrapper "${zoteroPkg}/bin/zotero" "$out/bin/zotero" \
+            --add-flags "-profile" \
+            --add-flags ${lib.escapeShellArg "${zoteroRootDir}/default"}
+        '';
+      };
+
       configureZoteroScript =
         pkgs.writers.writePython3 "configure-zotero" { flakeIgnore = [ "E501" ]; }
           ''
@@ -57,6 +72,7 @@ _:
 
             ZOTERO_ROOT = sys.argv[1]
             LIBRARY_DIR = sys.argv[2]
+            PAPERS_DIR = sys.argv[3]
             PROFILES_INI = os.path.join(ZOTERO_ROOT, "profiles.ini")
             DEFAULT_PROFILE_NAME = "default"
 
@@ -75,10 +91,8 @@ _:
             USER_PREFS = [
                 ("extensions.zotero.useDataDir", True),
                 ("extensions.zotero.dataDir", LIBRARY_DIR),
-                ("extensions.zotero.baseAttachmentPath", "/home/user/var/bib/papers"),
+                ("extensions.zotero.baseAttachmentPath", PAPERS_DIR),
                 ("extensions.zotero.useBaseAttachmentPath", True),
-                ("extensions.zotero.useDataDir", True),
-                ("extensions.zotero.dataDir", LIBRARY_DIR),
                 ("extensions.zotero.firstRun2", False),
                 ("extensions.zotero.firstRun.skipFirefoxProfileCheck", True),
                 ("extensions.zotero.firstRunGuidance", False),
@@ -216,12 +230,13 @@ _:
           '';
     in
     lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
-      home.packages = [ zoteroPkg ];
+      home.packages = [ zoteroWrapped ];
 
       home.activation.configureZotero = config.lib.dag.entryAfter [ "writeBoundary" ] ''
         run ${configureZoteroScript} \
           ${lib.escapeShellArg zoteroRootDir} \
-          ${lib.escapeShellArg zoteroLibraryDir}
+          ${lib.escapeShellArg zoteroLibraryDir} \
+          ${lib.escapeShellArg zoteroPapersDir}
       '';
     };
 }

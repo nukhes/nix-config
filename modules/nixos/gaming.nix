@@ -1,12 +1,19 @@
-_:
+{ config, ... }:
 
+let
+  flakeConfig = config;
+in
 {
-  nixos.modules.x99 =
+  nixos.modules.gaming =
     { pkgs, ... }:
     let
       lsfg-vk = pkgs.callPackage ./lsfg-vk.pkg.nix { };
     in
     {
+      home-manager.users.user.imports = [
+        flakeConfig.hm.modules.gaming
+      ];
+
       environment.systemPackages = [ lsfg-vk ];
 
       programs = {

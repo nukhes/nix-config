@@ -3,7 +3,7 @@ let
   secrets = ../../secrets;
 in
 {
-  nixos.modules.laptop = { pkgs, ... }: {
+  nixos.modules.laptop = _: {
     age.secrets.eduroam = {
       file = "${secrets}/wifi/eduroam.age";
       path = "/etc/NetworkManager/system-connections/eduroam.nmconnection";

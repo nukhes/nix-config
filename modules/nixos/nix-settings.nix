@@ -8,7 +8,7 @@
         inputs.nur.overlays.default
 
         # Disable voice bullshit
-        (final: prev: {
+        (_final: prev: {
           espeak-ng = prev.espeak-ng.override {
             mbrolaSupport = false;
           };

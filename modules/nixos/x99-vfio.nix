@@ -382,7 +382,7 @@ _:
         if [ "$STATE" = "running" ]; then
           ${echo} ""
           ${echo} "--- Detalhes da VM ---"
-          $VIRSH dominfo win11 2>/dev/null | ${grep} -E "Id:|Nome:|CPU\(s\):|Memória|Estado:" || true
+          $VIRSH dominfo win11 2>/dev/null | ${grep} -E "Id:|Name:|Nome:|CPU\(s\):|Max memory:|Used memory:|Memória|State:|Estado:" || true
           ${echo} ""
           ${echo} "--- Dispositivos USB Conectados ---"
           $VIRSH qemu-monitor-command win11 --hmp "info usb" 2>/dev/null || true
@@ -588,14 +588,10 @@ _:
           "vfio_pci"
         ];
 
-        # 3. Configuração do Libvirt e QEMU para executar como root
-        virtualisation.libvirtd = {
-          enable = true;
-          qemu = {
-            package = qemuGhosted;
-            runAsRoot = true;
-            swtpm.enable = true;
-          };
+        # 3. Configuração do QEMU para executar como root com patch anti-detecção
+        virtualisation.libvirtd.qemu = {
+          package = qemuGhosted;
+          runAsRoot = true;
         };
 
         # 4. Estrutura de Diretórios da VM e Injeção Declarativa do Hook
@@ -617,40 +613,39 @@ _:
           ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="0573", ATTR{idProduct}=="1573", RUN+="${systemdRun} --no-block --collect ${win11UsbReattach}/bin/win11-usb-reattach --udev 0573 1573"
         '';
 
-        # 6. Pacotes essenciais para virtualização com GPU Passthrough e Windows 11
-        environment.systemPackages = with pkgs; [
-          virt-manager
-          virtio-win
-          swtpm
-          pciutils
-          usbutils
-          libguestfs
-          dumpVbiosAndVirtioIso
-          win11Start
-          win11Stop
-          win11Status
-          win11Restart
-          win11UsbReattach
-          x99VfioRescue
-        ];
+        # 6. Pacotes, variáveis e aliases para virtualização com GPU Passthrough e Windows 11
+        environment = {
+          systemPackages = with pkgs; [
+            virt-manager
+            virtio-win
+            swtpm
+            pciutils
+            libguestfs
+            dumpVbiosAndVirtioIso
+            win11Start
+            win11Stop
+            win11Status
+            win11Restart
+            win11UsbReattach
+            x99VfioRescue
+          ];
 
-        # 7. Conexão padrão do Libvirt apontando para a instância do sistema (root)
-        environment.sessionVariables = {
-          LIBVIRT_DEFAULT_URI = "qemu:///system";
-        };
+          sessionVariables = {
+            LIBVIRT_DEFAULT_URI = "qemu:///system";
+          };
 
-        # 8. Aliases de terminal convenientes para gerenciar a VM no x99
-        environment.shellAliases = {
-          win-start = "win11-start";
-          win-stop = "win11-stop";
-          win-status = "win11-status";
-          win-restart = "win11-restart";
-          win-usb = "win11-usb-reattach";
-          vm-start = "win11-start";
-          vm-stop = "win11-stop";
-          vm-status = "win11-status";
-          vm-restart = "win11-restart";
-          vm-usb = "win11-usb-reattach";
+          shellAliases = {
+            win-start = "win11-start";
+            win-stop = "win11-stop";
+            win-status = "win11-status";
+            win-restart = "win11-restart";
+            win-usb = "win11-usb-reattach";
+            vm-start = "win11-start";
+            vm-stop = "win11-stop";
+            vm-status = "win11-status";
+            vm-restart = "win11-restart";
+            vm-usb = "win11-usb-reattach";
+          };
         };
       };
     };

@@ -35,9 +35,11 @@ in
         enable = true;
         openDefaultPorts = true;
         user = "user";
-        group = "users";
+        group = "user";
         dataDir = "/home/user/var";
         configDir = "/home/user/.config/syncthing";
+        key = config.age.secrets."syncthing-${hostname}-key".path;
+        cert = config.age.secrets."syncthing-${hostname}-cert".path;
 
         settings = {
           devices = remoteDevices;
@@ -71,12 +73,10 @@ in
       age.secrets = {
         "syncthing-${hostname}-key" = {
           file = "${secrets}/syncthing/${hostname}/key.age";
-          path = "/home/user/.local/state/syncthing/key.pem";
           mode = "0600";
         };
         "syncthing-${hostname}-cert" = {
           file = "${secrets}/syncthing/${hostname}/cert.age";
-          path = "/home/user/.local/state/syncthing/cert.pem";
           mode = "0600";
         };
       };

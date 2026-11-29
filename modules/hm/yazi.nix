@@ -2,25 +2,23 @@ _:
 
 {
   hm.modules.common =
-    { pkgs, ... }:
+    { lib, pkgs, ... }:
 
     {
-      home.packages = with pkgs; [
-        ouch
-        unrar
-        sxiv
-      ];
+      home.packages =
+        with pkgs;
+        [
+          ouch
+          unrar
+        ]
+        ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+          sxiv
+        ];
 
       programs.yazi = {
         enable = true;
         enableBashIntegration = true;
         enableZshIntegration = true;
-
-        extraPackages = with pkgs; [
-          ouch
-          unrar
-          sxiv
-        ];
 
         settings = {
           mgr = {

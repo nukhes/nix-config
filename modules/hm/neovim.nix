@@ -32,7 +32,7 @@ _:
 
         vim.g.vimwiki_list = {
           {
-            path = "~/work/wiki",
+            path = "~/var/work/wiki",
           },
         }
 

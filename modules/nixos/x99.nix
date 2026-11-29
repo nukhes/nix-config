@@ -654,8 +654,6 @@ in
       };
 
       services = {
-        tailscale.enable = true;
-
         libinput = {
           enable = true;
           mouse.accelProfile = "flat";

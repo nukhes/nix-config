@@ -3,7 +3,6 @@ _:
 {
   hm.modules.common =
     {
-      config,
       lib,
       pkgs,
       ...
@@ -11,7 +10,6 @@ _:
 
     let
       inherit (pkgs.stdenv.hostPlatform) isLinux isDarwin;
-      inherit (config.home) homeDirectory;
 
       commonAliases = {
         splay = "spotify_player --cache-folder ~/.secrets/spotify";

@@ -40,7 +40,8 @@ _:
 
           find "$target_dir" -type f -iname "*.pdf" -print0 | while IFS= read -r -d $'\0' file; do
             dir_name=$(dirname "$file")
-            base_name=$(basename "$file" .pdf)
+            file_name=$(basename "$file")
+            base_name="''${file_name%.*}"
 
             kebab_name=$(echo "$base_name" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g' | sed -E 's/^-+|-+$//g')
             new_file="$dir_name/$kebab_name.pdf"

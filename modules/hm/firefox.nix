@@ -24,12 +24,10 @@ _:
           "browser.cache.disk.enable" = false;
           "browser.compactmode.show" = true;
           "browser.contentblocking.category" = "standard";
-          "browser.crashReports.cleanupCheck.lastDate" = "2026-08-07T16:11:53.230Z";
           "browser.discovery.enabled" = false;
           "browser.download.autohideButton" = false;
           "browser.download.deletePrivate.chosen" = true;
-          "browser.download.dir" = "/mnt/kootion512/downloads";
-          "browser.download.folderList" = 0;
+          "browser.download.folderList" = 1;
           "browser.download.manager.addToRecentDocs" = false;
           "browser.download.open_pdf_attachments_inline" = true;
           "browser.download.panel.shown" = true;
@@ -78,7 +76,6 @@ _:
           "browser.search.separatePrivateDefault.ui.enabled" = true;
           "browser.search.serpEventTelemetryCategorization.regionEnabled" = false;
           "browser.search.suggest.enabled" = false;
-          "browser.search.totalSearches" = 100;
           "browser.search.update" = false;
           "browser.sessionhistory.max_entries" = 6;
           "browser.sessionstore.interval" = 60000;
@@ -97,7 +94,6 @@ _:
           "browser.translations.enable" = false;
           "browser.uitour.enabled" = false;
           "browser.urlbar.groupLabels.enabled" = false;
-          "browser.urlbar.lastUrlbarSearchSeconds" = 1786381737;
           "browser.urlbar.placeholderName" = "Google";
           "browser.urlbar.placeholderName.private" = "Google";
           "browser.urlbar.quicksuggest.enabled" = false;
@@ -159,7 +155,6 @@ _:
           "nimbus.migrations.after-remote-settings-update" = 0;
           "nimbus.migrations.after-store-initialized" = 4;
           "nimbus.migrations.init-started" = 1;
-          "nimbus.profileId" = "081545e6-c6dd-4831-906a-fae38396316c";
           "nimbus.rollouts.enabled" = false;
           "pdfjs.enableScripting" = false;
           "pdfjs.enabledCache.state" = true;
@@ -182,13 +177,11 @@ _:
           "privacy.globalprivacycontrol.was_ever_enabled" = true;
           "privacy.history.custom" = true;
           "privacy.purge_trackers.date_in_cookie_database" = "0";
-          "privacy.purge_trackers.last_purge" = "1786309762273";
           "privacy.query_stripping.enabled" = true;
           "privacy.query_stripping.enabled.pbmode" = true;
           "privacy.resistFingerprinting" = false;
           "privacy.sanitize.clearOnShutdown.hasMigratedToNewPrefs3" = true;
           "privacy.sanitize.cpd.hasMigratedToNewPrefs3" = true;
-          "privacy.sanitize.pending" = "[]";
           "privacy.sanitize.timeSpan" = 0;
           "privacy.spoof_english" = 2;
           "privacy.trackingprotection.allow_list.hasMigratedCategoryPrefs" = true;
@@ -201,8 +194,6 @@ _:
           "security.csp.reporting.enabled" = false;
           "security.ssl.treat_unsafe_negotiation_as_broken" = true;
           "security.tls.enable_0rtt_data" = false;
-          "services.sync.globalScore" = 0;
-          "services.sync.nextSync" = 0;
           "sidebar.revamp" = false;
           "sidebar.revamp.defaultLauncherVisible" = false;
           "sidebar.verticalTabs.dragToPinPromo.dismissed" = true;

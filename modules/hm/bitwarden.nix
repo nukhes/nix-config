@@ -33,10 +33,6 @@ _:
       '';
     in
     lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
-      home.packages = with pkgs; [
-        rbw
-      ];
-
       programs.rbw = {
         enable = true;
         settings = {

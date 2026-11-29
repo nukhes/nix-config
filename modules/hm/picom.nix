@@ -3,6 +3,7 @@
     {
       config,
       lib,
+      pkgs,
       osConfig ? null,
       ...
     }:
@@ -14,7 +15,7 @@
       hasNvidia =
         osConfig != null && builtins.elem "nvidia" (osConfig.services.xserver.videoDrivers or [ ]);
     in
-    {
+    lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
       services.picom = {
         enable = true;
         backend = "glx";

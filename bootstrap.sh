@@ -35,8 +35,8 @@ if ! ls /etc/ssh/ssh_host_* >/dev/null 2>&1; then
     read -p "Press enter to continue anyway, or Ctrl+C to abort..."
 fi
 
-# Check for missing directories in home
-for dir in Desktop Downloads Templates Public Documents Music Pictures Videos; do
+# Check for unwanted default XDG directories in home
+for dir in Desktop Downloads Templates Public Documents Music Pictures Videos Projects; do
     if [ -d "$HOME/$dir" ]; then
         rmdir "$HOME/$dir" 2>/dev/null \
             && printf "Removed: ~/%s\n" "$dir" \
@@ -62,9 +62,8 @@ info "Applying NixOS configuration for $HOST..."
 cd "$HOME/.nix-config"
 sudo nixos-rebuild switch --flake ".#$HOST"
 
-# Ensure user can
-user=$(cat /etc/passwd | grep "$USER" | cut -d: -f1)
-sudo tailscale set --operator="$nome"
+# Ensure user can manage tailscale without sudo
+sudo tailscale set --operator="$USER"
 
 mkdir -p "$HOME/src" "$HOME/tmp" "$HOME/var"
 

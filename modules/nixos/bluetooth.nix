@@ -1,12 +1,8 @@
 _:
-let
-  secrets = ../../secrets;
-in
+
 {
   nixos.modules.common =
     {
-      pkgs,
-      config,
       lib,
       ...
     }:

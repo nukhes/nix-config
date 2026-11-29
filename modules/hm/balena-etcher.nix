@@ -2,7 +2,7 @@ _:
 
 {
   hm.modules.common =
-    { pkgs, ... }:
+    { lib, pkgs, ... }:
 
     let
       balena-etcher = pkgs.stdenv.mkDerivation rec {
@@ -74,7 +74,7 @@ _:
         '';
       };
     in
-    {
+    lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
       home.packages = [ balena-etcher ];
     };
 }

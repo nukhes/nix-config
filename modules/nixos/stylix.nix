@@ -47,5 +47,16 @@ _:
         applications = 1.0;
       };
     };
+
+    home-manager.sharedModules = [
+      {
+        stylix.targets = {
+          xresources.enable = true;
+          feh.enable = false;
+          firefox.profileNames = [ "default-profile" ];
+          rofi.fonts.enable = false;
+        };
+      }
+    ];
   };
 }
