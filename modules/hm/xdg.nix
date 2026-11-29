@@ -21,7 +21,6 @@ _:
         ZDOTDIR = "${config.xdg.configHome}/zsh";
         CARGO_HOME = "${config.xdg.dataHome}/cargo";
         GOPATH = "${config.xdg.dataHome}/go";
-        CARGO_HOME = "${config.xdg.dataHome}/cargo";
         RUSTUP_HOME = "${config.xdg.dataHome}/rustup";
         DOTNET_CLI_HOME = "${config.xdg.dataHome}/dotnet";
         NPM_CONFIG_CACHE = "${config.xdg.cacheHome}/npm";
