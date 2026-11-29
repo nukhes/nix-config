@@ -73,21 +73,21 @@ _:
             )
 
             USER_PREFS = [
-                # Diretório de dados (evita criar ~/Zotero)
                 ("extensions.zotero.useDataDir", True),
                 ("extensions.zotero.dataDir", LIBRARY_DIR),
-                # Pular telas de boas-vindas, guidance, lembretes de sync e changelog
+                ("extensions.zotero.baseAttachmentPath", "/home/user/var/bib/papers"),
+                ("extensions.zotero.useBaseAttachmentPath", True),
+                ("extensions.zotero.useDataDir", True),
+                ("extensions.zotero.dataDir", LIBRARY_DIR),
                 ("extensions.zotero.firstRun2", False),
                 ("extensions.zotero.firstRun.skipFirefoxProfileCheck", True),
                 ("extensions.zotero.firstRunGuidance", False),
                 ("extensions.zotero.changelogViewed", "99.0"),
                 ("extensions.zotero.sync.reminder.setUp.enabled", False),
-                # Privacidade e zero telemetria
                 ("toolkit.telemetry.enabled", False),
                 ("toolkit.telemetry.unified", False),
                 ("datareporting.healthreport.uploadEnabled", False),
                 ("app.shield.optoutstudies.enabled", False),
-                # Performance, updates gerenciados pelo Nix e UI limpa
                 ("toolkit.cosmeticAnimations.enabled", False),
                 ("ui.prefersReducedMotion", 1),
                 ("app.update.enabled", False),
