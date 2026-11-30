@@ -24,87 +24,9 @@ _:
         runtimeInputs = with pkgs; [
           maim
           xclip
-          rofi
-          imagemagick
-          alacritty
-          coreutils
         ];
         text = ''
-          SHOT_DIR="$(mktemp -d /tmp/screenshots.XXXXXX)"
-          declare -a SHOTS=()
-
-          if ! maim -s "$SHOT_DIR/shot-1.png" 2>/dev/null; then
-            rm -rf "$SHOT_DIR"
-            exit 0
-          fi
-          SHOTS+=("$SHOT_DIR/shot-1.png")
-
-          while true; do
-            count="''${#SHOTS[@]}"
-            if command -v ai-repl >/dev/null 2>&1; then
-              menu=$'copiar\ncapturar mais\nenviar para ai\nenviar para ai (escolher modelo)\n'
-              lines=4
-            else
-              menu=$'copiar\ncapturar mais\n'
-              lines=2
-            fi
-            choice="$(
-              printf '%s' "$menu" \
-                | rofi -dmenu -i -p "print ($count):" -lines "$lines"
-            )" || {
-              rm -rf "$SHOT_DIR"
-              exit 0
-            }
-
-            case "$choice" in
-              copiar)
-                if [ "$count" -eq 1 ]; then
-                  xclip -selection clipboard -t image/png < "''${SHOTS[0]}"
-                else
-                  magick "''${SHOTS[@]}" -append png:- | xclip -selection clipboard -t image/png
-                fi
-                rm -rf "$SHOT_DIR"
-                exit 0
-                ;;
-              "capturar mais")
-                next=$((count + 1))
-                next_file="$SHOT_DIR/shot-$next.png"
-                if maim -s "$next_file" 2>/dev/null; then
-                  SHOTS+=("$next_file")
-                else
-                  rm -f "$next_file"
-                fi
-                ;;
-              "enviar para ai")
-                if prompt="$(rofi -dmenu -p "ai ($count img):" -lines 0)"; then
-                  declare -a args=(-d "$SHOT_DIR")
-                  for s in "''${SHOTS[@]}"; do
-                    args+=(-i "$s")
-                  done
-                  if [ -n "$prompt" ]; then
-                    args+=(-- "$prompt")
-                  fi
-                  exec alacritty --class ai-repl -T "ai-repl" -e ai-repl "''${args[@]}"
-                fi
-                ;;
-              "enviar para ai (escolher modelo)")
-                if prompt="$(rofi -dmenu -p "ai ($count img):" -lines 0)"; then
-                  declare -a args=(--pick -d "$SHOT_DIR")
-                  for s in "''${SHOTS[@]}"; do
-                    args+=(-i "$s")
-                  done
-                  if [ -n "$prompt" ]; then
-                    args+=(-- "$prompt")
-                  fi
-                  exec alacritty --class ai-repl -T "ai-repl" -e ai-repl "''${args[@]}"
-                fi
-                ;;
-              *)
-                rm -rf "$SHOT_DIR"
-                exit 0
-                ;;
-            esac
-          done
+          maim -s | xclip -selection clipboard -t image/png
         '';
       };
 
