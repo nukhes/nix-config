@@ -31,7 +31,6 @@ _:
           VIMINIT = "set viminfofile=${config.xdg.stateHome}/viminfo";
           PYTHON_HISTORY = "${config.xdg.stateHome}/python_history";
           ICEAUTHORITY = "${config.xdg.cacheHome}/ICEauthority";
-          GEMINI_CLI_HOME = "${config.xdg.configHome}/gemini";
           CONTINUE_GLOBAL_DIR = "${config.xdg.configHome}/continue";
           COPILOT_HOME = "${config.xdg.configHome}/copilot";
           DOCKER_CONFIG = "${config.xdg.configHome}/docker";
@@ -40,6 +39,7 @@ _:
           NODE_REPL_HISTORY = "${config.xdg.stateHome}/node_repl_history";
           SQLITE_HISTORY = "${config.xdg.stateHome}/sqlite_history";
           XCOMPOSECACHE = "${config.xdg.cacheHome}/X11/xcompose";
+          __GL_SHADER_DISK_CACHE_PATH = "${config.xdg.cacheHome}/nv";
         };
       };
 
