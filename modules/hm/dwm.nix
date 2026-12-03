@@ -46,6 +46,7 @@ _:
         text = ''
           prev_total=0
           prev_idle=0
+          prev_status=""
           tick=0
           sleep_pid=""
           woken=0
@@ -145,18 +146,23 @@ _:
           }
 
           read_net() {
-            local route_line ip_addr=""
-            route_line="$(ip -4 route show default 2>/dev/null | head -n 1 || true)"
-            if [[ "$route_line" =~ dev[[:space:]]+([^[:space:]]+) ]]; then
-              local iface="''${BASH_REMATCH[1]}"
-              local addr_line
-              addr_line="$(ip -4 -o addr show dev "$iface" 2>/dev/null | head -n 1 || true)"
-              if [[ "$addr_line" =~ inet[[:space:]]+([0-9.]+) ]]; then
-                ip_addr="''${BASH_REMATCH[1]}"
+            local iface dest active_iface=""
+            while read -r iface dest _; do
+              if [ "$dest" = "00000000" ]; then
+                active_iface="$iface"
+                break
               fi
+            done < /proc/net/route
+
+            if [ -z "$active_iface" ]; then
+              net_str="󰈂 offline"
+              return 0
             fi
-            if [ -n "$ip_addr" ]; then
-              net_str="󰈀 $ip_addr"
+
+            local addr_line
+            addr_line="$(ip -4 -o addr show dev "$active_iface" 2>/dev/null || true)"
+            if [[ "$addr_line" =~ inet[[:space:]]+([0-9.]+) ]]; then
+              net_str="󰈀 ''${BASH_REMATCH[1]}"
             else
               net_str="󰈂 offline"
             fi
@@ -176,13 +182,16 @@ _:
           trap cleanup EXIT
           trap wake USR1
 
+          read_cpu
+          sleep 0.1
+
           while true; do
             woken=0
 
             if (( tick % 3 == 0 )); then
               read_net
             fi
-            if (( tick % 2 == 0 )) || (( force_vol == 1 )) || [ -z "$vol_str" ]; then
+            if (( tick % 10 == 0 )) || (( force_vol == 1 )) || [ -z "$vol_str" ]; then
               read_vol
               force_vol=0
             fi
@@ -213,15 +222,20 @@ _:
               fi
             done
 
-            xsetroot -name " $status " || true
+            if [ "$status" != "$prev_status" ]; then
+              xsetroot -name " $status " || true
+              prev_status="$status"
+            fi
+
             tick=$((tick + 1))
 
-            if [ "$woken" -eq 0 ]; then
-              sleep 1 &
-              sleep_pid=$!
-              wait "$sleep_pid" 2>/dev/null || true
-              sleep_pid=""
+            sleep 1 &
+            sleep_pid=$!
+            if [ "$woken" -eq 1 ]; then
+              kill "$sleep_pid" 2>/dev/null || true
             fi
+            wait "$sleep_pid" 2>/dev/null || true
+            sleep_pid=""
           done
         '';
       };
@@ -235,6 +249,7 @@ _:
         libnotify
         screenshot
         lockScreen
+        dwmStatus
       ];
 
       services.screen-locker = {
