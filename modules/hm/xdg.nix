@@ -63,7 +63,7 @@ _:
       xdg.mimeApps = {
         enable = true;
         defaultApplications =
-          gen [ "inode/directory" ] "yazi"
+          gen [ "inode/directory" ] "thunar"
           // gen [
             "application/pdf"
             "application/epub+zip"

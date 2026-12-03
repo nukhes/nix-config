@@ -19,6 +19,24 @@ _:
       };
     };
 
+    # Pre-start Thunar daemon with the graphical session so org.freedesktop.FileManager1
+    # is already warm for D-Bus ShowItems calls (e.g. Firefox "Open Containing Folder")
+    # and terminates cleanly with the X session.
+    # Uses systemd.user.units directly (not systemd.user.services) so NixOS does not
+    # inject a minimal Environment="PATH=..." override that would shadow the user session PATH.
+    systemd.user.units."thunar.service" = {
+      overrideStrategy = "asDropin";
+      wantedBy = [ "graphical-session.target" ];
+      text = ''
+        [Unit]
+        After=graphical-session.target
+        PartOf=graphical-session.target
+
+        [Install]
+        WantedBy=graphical-session.target
+      '';
+    };
+
     environment = {
       pathsToLink = [ "/share/icons" ];
       systemPackages = with pkgs; [

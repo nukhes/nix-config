@@ -223,6 +223,7 @@ _:
             "toolkit.telemetry.updatePing.enabled" = false;
             "trailhead.firstrun.didSeeAboutWelcome" = false;
             "ui.prefersReducedMotion" = 1;
+            "widget.gtk.file-manager-show-items-timeout-ms" = 5000;
             "xpinstall.signatures.required" = false;
           };
         };
