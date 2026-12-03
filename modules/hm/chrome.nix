@@ -15,7 +15,6 @@ in
       ];
 
       extraOpts = {
-        # Aba nova e inicializacao limpas
         NewTabPageLocation = "about:blank";
         HomepageIsNewTabPage = true;
         RestoreOnStartup = 5;
@@ -26,7 +25,6 @@ in
         PromotionsEnabled = false;
         DefaultBrowserSettingEnabled = false;
 
-        # Desativar anuncios, Privacy Sandbox e telemetria da Google
         PrivacySandboxPromptEnabled = false;
         PrivacySandboxAdTopicsEnabled = false;
         PrivacySandboxSiteEnabledAdsEnabled = false;
@@ -37,7 +35,6 @@ in
         FeedbackSurveysEnabled = false;
         ChromeVariations = 2;
 
-        # Desativar IA, Gemini, Lens e modelos locais em background
         GenAiDefaultSettings = 2;
         GeminiSettings = 1;
         AIModeSettings = 1;
@@ -48,7 +45,6 @@ in
         GenAILocalFoundationalModelSettings = 1;
         LensOverlaySettings = 1;
 
-        # Desativar login/sync, senhas, autofill e bloat
         BrowserSignin = 0;
         SyncDisabled = true;
         PasswordManagerEnabled = false;
@@ -68,7 +64,6 @@ in
         MediaRecommendationsEnabled = false;
         SideSearchEnabled = false;
 
-        # uBlock Origin Lite: instalado, fixado na barra e em modo completo por padrao
         ExtensionSettings = {
           ${ublockLiteId} = {
             installation_mode = "force_installed";
@@ -94,7 +89,6 @@ in
       programs.google-chrome = {
         enable = true;
 
-        # No Linux, extensoes sao gerenciadas via politicas (/etc/opt/chrome/policies/managed)
         extensions = lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
           { id = ublockLiteId; }
         ];
