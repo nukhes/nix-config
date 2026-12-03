@@ -29,7 +29,9 @@ nixos configuration for pedro henrique.
     │   └── darwin.nix
     ├── nixos/                   # system-level modules
     │   ├── nix-settings.nix     # common nix daemon config (caches, gc, trusted-users)
-    │   ├── services.nix         # common services (ssh, pipewire, tailscale, i3, etc.)
+    │   ├── services.nix         # common services (ssh, pipewire, tailscale, etc.)
+    │   ├── dwm.nix              # suckless dwm session, dmenu, slock
+    │   ├── dwm.pkg.nix          # local dwm build from bin/dwm (callPackage)
     │   ├── user.nix             # user account, home-manager bootstrap
     │   ├── desktop.nix          # gui packages (thunar, dconf, virtualbox)
     │   ├── power-tweaks.nix     # laptop power management (tlp, powertop)
@@ -41,7 +43,7 @@ nixos configuration for pedro henrique.
     │   └── *-kernel.nix         # per-host kernel config
     └── hm/                      # home-manager modules
         ├── base.nix             # common hm packages and dotfiles
-        └── ...                  # per-app modules (neovim, firefox, i3, etc.)
+        └── ...                  # per-app modules (neovim, firefox, dwm, sxhkd, etc.)
 ```
 
 the flake uses `flake-parts` with a recursive auto-importer. every `.nix` file under

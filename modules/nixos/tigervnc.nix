@@ -52,13 +52,6 @@ _:
           systemctl --user stop picom 2>/dev/null || true
         fi
 
-        if command -v polybar-msg >/dev/null 2>&1; then
-          polybar-msg cmd restart >/dev/null 2>&1 || true
-        fi
-        if command -v i3-msg >/dev/null 2>&1; then
-          i3-msg restart >/dev/null 2>&1 || true
-        fi
-
         echo "Resolução do x99 ajustada para 1280x800 (ThinkPad X200) na saída $OUTPUT (picom pausado)."
       '';
 
@@ -80,13 +73,6 @@ _:
 
         # Restore picom compositor for local desktop use
         systemctl --user start picom 2>/dev/null || true
-
-        if command -v polybar-msg >/dev/null 2>&1; then
-          polybar-msg cmd restart >/dev/null 2>&1 || true
-        fi
-        if command -v i3-msg >/dev/null 2>&1; then
-          i3-msg restart >/dev/null 2>&1 || true
-        fi
 
         echo "Resolução do x99 restaurada para 1920x1080 na saída $OUTPUT (picom restaurado)."
       '';

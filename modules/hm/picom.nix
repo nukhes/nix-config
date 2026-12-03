@@ -35,7 +35,8 @@
             (wt "popup_menu")
             (wt "tooltip")
             (wt "dnd")
-            (cg "Polybar")
+            (cg "dwm")
+            (cg "dmenu")
             "_GTK_FRAME_EXTENTS@"
           ];
 
@@ -43,7 +44,7 @@
           rounded-corners-exclude = [
             (wt "dock")
             (wt "desktop")
-            (cg "i3bar")
+            (cg "dwm")
             (cg "dmenu")
           ];
 
@@ -57,6 +58,8 @@
             (wt "dock")
             (wt "desktop")
             (wt "tooltip")
+            (cg "dwm")
+            (cg "dmenu")
             (cg "slop")
             (cg "maim")
             "_GTK_FRAME_EXTENTS@"

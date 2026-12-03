@@ -46,7 +46,6 @@ in
           layout = "us";
           variant = "intl";
         };
-        windowManager.i3.enable = true;
       };
       earlyoom = {
         enable = true;
