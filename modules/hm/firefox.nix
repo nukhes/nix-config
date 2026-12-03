@@ -90,7 +90,7 @@ _:
             "browser.startup.homepage_override.mstone" = "ignore";
             "browser.tabs.crashReporting.sendReport" = false;
             "browser.tabs.groups.smart.enabled" = false;
-            "browser.tabs.inTitlebar" = 1;
+            "browser.tabs.inTitlebar" = lib.mkDefault 1;
             "browser.tabs.splitview.hasUsed" = true;
             "browser.termsofuse.prefMigrationCheck" = true;
             "browser.theme.content-theme" = 0;
