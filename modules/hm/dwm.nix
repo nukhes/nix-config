@@ -261,6 +261,7 @@ _:
         screenshot
         lockScreen
         dwmStatus
+        findFiles
       ];
 
       services.screen-locker = {
