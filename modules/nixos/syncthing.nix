@@ -44,19 +44,21 @@ in
 
         settings = {
           devices = remoteDevices;
-          folders = lib.genAttrs [ "vault" "work" "bib" "arc" ] (
+          folders = lib.genAttrs [ "var" ] (
             name:
             {
-              path = "${userHome}/var/${name}";
+              path = "${userHome}/${name}";
               devices = remoteDeviceNames;
             }
-            // lib.optionalAttrs (name == "vault") {
-              maxConflicts = 0;
-              fsWatcherDelayS = 60;
+            // lib.optionalAttrs (name == "var") {
+              maxConflicts = 5;
+              fsWatcherDelayS = 120;
               ignorePatterns = [
-                ".obsidian/workspace*"
-                ".obsidian/cache"
-                ".trash/**"
+                "vault/.obsidian/workspace*"
+                "vault/.obsidian/cache"
+                "vault/.trash/**"
+                "gdrive"
+                "geo"
               ];
               versioning = {
                 type = "simple";
