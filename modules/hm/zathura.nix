@@ -8,6 +8,9 @@ _:
         enable = true;
         options = {
           selection-clipboard = "clipboard";
+          guioptions = "none";
+          synctex = true;
+          synctex-editor-command = "nvim --headless -c \\\"VimtexInverseSearch %{line} '%{input}'\\\"";
           statusbar-h-padding = 0;
           statusbar-v-padding = 0;
           page-v-padding = 2;

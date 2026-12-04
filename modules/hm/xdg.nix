@@ -28,7 +28,6 @@ _:
           WGETRC = "${config.xdg.configHome}/wgetrc";
           NPM_CONFIG_USERCONFIG = "${config.xdg.configHome}/npm/npmrc";
           CUDA_CACHE_PATH = "${config.xdg.cacheHome}/nv";
-          VIMINIT = "set viminfofile=${config.xdg.stateHome}/viminfo";
           PYTHON_HISTORY = "${config.xdg.stateHome}/python_history";
           ICEAUTHORITY = "${config.xdg.cacheHome}/ICEauthority";
           CONTINUE_GLOBAL_DIR = "${config.xdg.configHome}/continue";
