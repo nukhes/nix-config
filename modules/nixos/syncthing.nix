@@ -15,9 +15,9 @@ in
       userHome = config.users.users.user.home;
 
       allDevices = {
-        x99.id = "IEU2MPE-TFUEDDX-MEXDGKN-SDRFKUQ-LTHGOIM-TK5N7UF-N7QNTNJ-INJJCAY";
-        x200.id = "GNYGHFA-UN7D6NJ-M7QHP2P-J727PSP-QF4DY3D-UQ7INRH-XODZDXQ-QFO2OQN";
-        hackbook.id = "NUOKH6I-6LV6VLV-4KKWBAU-GXZHPAJ-JSXPG6W-ZC76LPN-NXCKHRO-6SWEZQT";
+        x99.id = "6XKO7MN-7XE4EDE-BVNJZO4-JGN4TJG-CCLSEBJ-3JNVY2B-PD3ZX6B-MTTQCAC";
+        x200.id = "VEAB4XA-YDBDHEL-QPG2YBJ-2V63DVX-HJXYGQ4-JPLUWG6-7JSFMLF-SWKCPA5";
+        hackbook.id = "5MBTINO-KGSNPN4-RHH4CSA-7VNAOLF-RIIEYEF-5L3OFGP-AYBJVDF-EYNG2QX";
         tab-s10-lite.id = "DFYNYPB-2AYM7ZA-PWVE3MQ-WR7AZDR-ZQB4OYE-L4WORQJ-VV3ZCLZ-L6KU3Q6";
         SM-A576B.id = "ELI2YQV-5JKNJPV-DHLGZKG-WIY7KO6-2Y5OGHC-4QS7T5V-YUXXQTD-LPCZ7QO";
       };
@@ -44,33 +44,27 @@ in
 
         settings = {
           devices = remoteDevices;
-          folders = lib.genAttrs [ "var" ] (
-            name:
-            {
-              path = "${userHome}/${name}";
-              devices = remoteDeviceNames;
-            }
-            // lib.optionalAttrs (name == "var") {
-              maxConflicts = 5;
-              fsWatcherDelayS = 120;
-              ignorePatterns = [
-                "vault/.obsidian/workspace*"
-                "vault/.obsidian/cache"
-                "vault/.trash/**"
-                "gdrive"
-                "geo"
-              ];
-              versioning = {
-                type = "simple";
-                params = {
-                  keep = "5";
-                  cleanoutDays = "30";
-                };
+          folders.var = {
+            path = "${userHome}/var";
+            devices = remoteDeviceNames;
+            maxConflicts = 5;
+            fsWatcherDelayS = 120;
+            ignorePatterns = [
+              "vault/.obsidian/workspace*"
+              "vault/.obsidian/cache"
+              "vault/.trash/**"
+              "gdrive"
+              "geo"
+            ];
+            versioning = {
+              type = "simple";
+              params = {
+                keep = "5";
+                cleanoutDays = "30";
               };
-            }
-          );
+            };
+          };
         };
-
       };
 
       age.secrets = {

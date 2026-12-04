@@ -8,6 +8,7 @@
     agenix.url = "github:ryantm/agenix";
     nix-flatpak.url = "github:gmodena/nix-flatpak";
     artcraft.url = "github:ipeglin/artcraft-nix";
+    uaitex.url = "github:nukhes/uaitex-nix";
 
     home-manager = {
       url = "github:nix-community/home-manager";
