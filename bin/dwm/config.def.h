@@ -69,7 +69,9 @@ static const char *dmenucmd[] = {
 };
 static const char *termcmd[] = { "alacritty", NULL };
 static const char *browsercmd[] = { "firefox", NULL };
+static const char screenshotcmd[] = "/etc/profiles/per-user/user/bin/screenshot";
 static const char lockcmd[] = "/etc/profiles/per-user/user/bin/lock-screen";
+static const char findcmd[] = "/etc/profiles/per-user/user/bin/find-files";
 
 static const Key keys[] = {
 	/* modifier                     key        2function        argument */
@@ -107,7 +109,9 @@ static const Key keys[] = {
 	TAGKEYS(                        XK_8,                      7)
 	TAGKEYS(                        XK_9,                      8)
 	{ MODKEY|ShiftMask,             XK_q,      quit,           {0} },
-	{ MODKEY,                       XK_l,      spawn,          SHCMD(lockcmd) },
+	{ MODKEY|ShiftMask,             XK_l,      spawn,          SHCMD(lockcmd) },
+	{ MODKEY|ShiftMask,             XK_s,      spawn,          SHCMD(screenshotcmd) },
+	{ MODKEY|ShiftMask,             XK_p,      spawn,          SHCMD(findcmd) },
 };
 
 /* button definitions */

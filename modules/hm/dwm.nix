@@ -35,6 +35,17 @@ _:
         '';
       };
 
+      findFiles = pkgs.writeShellApplication {
+        name = "find-files";
+        runtimeInputs = with pkgs; [
+          coreutils
+          dmenu
+        ];
+        text = ''
+          find ~/var -not -path '*/.*' -type f | dmenu -i -l 20 | xargs -r -d '\n' xdg-open
+        '';
+      };
+
       dwmStatus = pkgs.writeShellApplication {
         name = "dwm-status";
         runtimeInputs = with pkgs; [
