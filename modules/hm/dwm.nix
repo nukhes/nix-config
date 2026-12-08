@@ -55,8 +55,6 @@ _:
           xsetroot
         ];
         text = ''
-          prev_total=0
-          prev_idle=0
           prev_status=""
           tick=0
           sleep_pid=""
@@ -74,24 +72,7 @@ _:
           net_str=""
           vol_str=""
           mem_str=""
-          cpu_str=""
           bat_str=""
-
-          read_cpu() {
-            local _ user nice sys idle iowait irq softirq steal
-            read -r _ user nice sys idle iowait irq softirq steal _ < /proc/stat
-            local idle_all=$((idle + iowait))
-            local total=$((user + nice + sys + idle_all + irq + softirq + steal))
-            local diff_total=$((total - prev_total))
-            local diff_idle=$((idle_all - prev_idle))
-            prev_total=$total
-            prev_idle=$idle_all
-            if (( diff_total > 0 )); then
-              cpu_str="󰻠 $(( (100 * (diff_total - diff_idle)) / diff_total ))%"
-            else
-              cpu_str="󰻠 0%"
-            fi
-          }
 
           read_mem() {
             local key val mem_total=0 mem_avail=0
@@ -105,9 +86,9 @@ _:
               fi
             done < /proc/meminfo
             if (( mem_total > 0 )); then
-              mem_str="󰍛 $(( (100 * (mem_total - mem_avail)) / mem_total ))%"
+              mem_str="MEM: $(( (100 * (mem_total - mem_avail)) / mem_total ))%"
             else
-              mem_str="󰍛 --%"
+              mem_str="MEM: --%"
             fi
           }
 
@@ -139,18 +120,14 @@ _:
               return 0
             fi
             if [[ "$out" == *"[MUTED]"* ]]; then
-              vol_str="󰖁 muted"
+              vol_str="muted"
               return 0
             fi
             local raw="''${out#Volume: }"
             raw="''${raw%% *}"
             if [[ "$raw" =~ ^([0-9]+)\.([0-9]{2}) ]]; then
               local pct=$(( 10#''${BASH_REMATCH[1]} * 100 + 10#''${BASH_REMATCH[2]} ))
-              local icon=""
-              if (( pct == 0 )); then icon=""
-              elif (( pct < 50 )); then icon=""
-              fi
-              vol_str="$icon ''${pct}%"
+              vol_str="SND: ''${pct}%"
             else
               vol_str=""
             fi
@@ -166,16 +143,10 @@ _:
             done < /proc/net/route
 
             if [ -z "$active_iface" ]; then
-              net_str="󰈂 offline"
+              net_str="OFFLINE"
               return 0
-            fi
-
-            local addr_line
-            addr_line="$(ip -4 -o addr show dev "$active_iface" 2>/dev/null || true)"
-            if [[ "$addr_line" =~ inet[[:space:]]+([0-9.]+) ]]; then
-              net_str="󰈀 ''${BASH_REMATCH[1]}"
             else
-              net_str="󰈂 offline"
+              net_str="OFFLINE"
             fi
           }
 
@@ -193,9 +164,6 @@ _:
           trap cleanup EXIT
           trap wake USR1
 
-          read_cpu
-          sleep 0.1
-
           while true; do
             woken=0
 
@@ -208,7 +176,6 @@ _:
             fi
             if (( tick % 2 == 0 )); then
               read_mem
-              read_cpu
             fi
             if (( tick % 5 == 0 )); then
               read_bat
@@ -220,7 +187,6 @@ _:
             [ -n "$net_str" ] && parts+=("$net_str")
             [ -n "$vol_str" ] && parts+=("$vol_str")
             [ -n "$mem_str" ] && parts+=("$mem_str")
-            [ -n "$cpu_str" ] && parts+=("$cpu_str")
             [ -n "$bat_str" ] && parts+=("$bat_str")
             parts+=("$date_str")
 
