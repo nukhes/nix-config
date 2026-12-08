@@ -35,6 +35,7 @@
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <X11/Xproto.h>
+#include <X11/Xresource.h>
 #include <X11/Xutil.h>
 #ifdef XINERAMA
 #include <X11/extensions/Xinerama.h>
@@ -169,6 +170,7 @@ static void focusin(XEvent *e);
 static void focusmon(const Arg *arg);
 static void focusstack(const Arg *arg);
 static Atom getatomprop(Client *c, Atom prop);
+static char *getresourcemanager(void);
 static int getrootptr(int *x, int *y);
 static long getstate(Window w);
 static int gettextprop(Window w, Atom atom, char *text, unsigned int size);
@@ -177,6 +179,7 @@ static void grabkeys(void);
 static void incnmaster(const Arg *arg);
 static void keypress(XEvent *e);
 static void killclient(const Arg *arg);
+static void loadxrdb(void);
 static void manage(Window w, XWindowAttributes *wa);
 static void mappingnotify(XEvent *e);
 static void maprequest(XEvent *e);
@@ -188,6 +191,7 @@ static void pop(Client *c);
 static void propertynotify(XEvent *e);
 static void quit(const Arg *arg);
 static Monitor *recttomon(int x, int y, int w, int h);
+static void reloadxrdb(void);
 static void resize(Client *c, int x, int y, int w, int h, int interact);
 static void resizeclient(Client *c, int x, int y, int w, int h);
 static void resizemouse(const Arg *arg);
@@ -231,6 +235,7 @@ static Monitor *wintomon(Window w);
 static int xerror(Display *dpy, XErrorEvent *ee);
 static int xerrordummy(Display *dpy, XErrorEvent *ee);
 static int xerrorstart(Display *dpy, XErrorEvent *ee);
+static int xrdb_load_str(XrmDatabase db, const char *name, const char *class, char *dest, size_t size);
 static void zoom(const Arg *arg);
 
 /* variables */
@@ -1227,6 +1232,8 @@ propertynotify(XEvent *e)
 
 	if ((ev->window == root) && (ev->atom == XA_WM_NAME))
 		updatestatus();
+	else if ((ev->window == root) && (ev->atom == XA_RESOURCE_MANAGER) && (ev->state != PropertyDelete))
+		reloadxrdb();
 	else if (ev->state == PropertyDelete)
 		return; /* ignore */
 	else if ((c = wintoclient(ev->window))) {
@@ -1649,7 +1656,7 @@ spawn(const Arg *arg)
 {
 	struct sigaction sa;
 
-	if (arg->v == dmenucmd)
+	if (arg->v == dmenucmd || arg->v == findcmd)
 		dmenumon[0] = '0' + selmon->num;
 	if (fork() == 0) {
 		if (dpy)
@@ -2140,6 +2147,182 @@ zoom(const Arg *arg)
 	pop(c);
 }
 
+char *
+getresourcemanager(void)
+{
+	Atom actual_type;
+	int actual_format;
+	unsigned long nitems, bytes_after;
+	unsigned char *prop = NULL;
+	char *resm = NULL;
+
+	if (XGetWindowProperty(dpy, DefaultRootWindow(dpy), XA_RESOURCE_MANAGER,
+	                       0L, 100000L, False, XA_STRING,
+	                       &actual_type, &actual_format,
+	                       &nitems, &bytes_after, &prop) == Success && prop) {
+		if (actual_type == XA_STRING && actual_format == 8 && nitems > 0) {
+			resm = ecalloc(nitems + 1, 1);
+			memcpy(resm, prop, nitems);
+		}
+		XFree(prop);
+	}
+	return resm;
+}
+
+int
+xrdb_load_str(XrmDatabase db, const char *name, const char *class, char *dest, size_t size)
+{
+	char *type;
+	XrmValue ret;
+	const char *s;
+	size_t len;
+
+	if (!db || !XrmGetResource(db, name, class, &type, &ret))
+		return 0;
+	if (!type || strcmp(type, "String") != 0 || !ret.addr)
+		return 0;
+	s = ret.addr;
+	while (*s == ' ' || *s == '\t')
+		s++;
+	len = strlen(s);
+	while (len > 0 && (s[len - 1] == ' ' || s[len - 1] == '\t' ||
+	                   s[len - 1] == '\r' || s[len - 1] == '\n'))
+		len--;
+	if (len == 0 || size == 0)
+		return 0;
+	if (len >= size)
+		len = size - 1;
+	memcpy(dest, s, len);
+	dest[len] = '\0';
+	return 1;
+}
+
+void
+loadxrdb(void)
+{
+	XrmDatabase db = NULL, rmdb = NULL;
+	char *resm;
+	const char *xdg, *home;
+	char path[4096], facename[192], facesize[32], buf[32];
+	unsigned long ulval;
+	char *end;
+
+	snprintf(font, sizeof(font), "%s", default_font);
+	snprintf(dmenufont, sizeof(dmenufont), "%s", default_font);
+	snprintf(normbgcolor, sizeof(normbgcolor), "%s", default_normbgcolor);
+	snprintf(normbordercolor, sizeof(normbordercolor), "%s", default_normbordercolor);
+	snprintf(normfgcolor, sizeof(normfgcolor), "%s", default_normfgcolor);
+	snprintf(selfgcolor, sizeof(selfgcolor), "%s", default_selfgcolor);
+	snprintf(selbordercolor, sizeof(selbordercolor), "%s", default_selbordercolor);
+	snprintf(selbgcolor, sizeof(selbgcolor), "%s", default_selbgcolor);
+	borderpx = default_borderpx;
+
+	xdg = getenv("XDG_CONFIG_HOME");
+	home = getenv("HOME");
+	if (xdg && xdg[0]) {
+		snprintf(path, sizeof(path), "%s/X11/Xresources", xdg);
+		db = XrmGetFileDatabase(path);
+	} else if (home && home[0]) {
+		snprintf(path, sizeof(path), "%s/.config/X11/Xresources", home);
+		db = XrmGetFileDatabase(path);
+	}
+
+	if ((resm = getresourcemanager())) {
+		rmdb = XrmGetStringDatabase(resm);
+		free(resm);
+		if (rmdb) {
+			if (db)
+				XrmMergeDatabases(rmdb, &db);
+			else
+				db = rmdb;
+		}
+	}
+
+	if (!db)
+		return;
+
+	if (!xrdb_load_str(db, "dwm.normbgcolor", "Dwm.Normbgcolor", normbgcolor, sizeof(normbgcolor)))
+		if (!xrdb_load_str(db, "dwm.background", "Dwm.Background", normbgcolor, sizeof(normbgcolor)))
+			xrdb_load_str(db, "dwm.color0", "Dwm.Color0", normbgcolor, sizeof(normbgcolor));
+
+	if (!xrdb_load_str(db, "dwm.normfgcolor", "Dwm.Normfgcolor", normfgcolor, sizeof(normfgcolor)))
+		if (!xrdb_load_str(db, "dwm.foreground", "Dwm.Foreground", normfgcolor, sizeof(normfgcolor)))
+			xrdb_load_str(db, "dwm.color7", "Dwm.Color7", normfgcolor, sizeof(normfgcolor));
+
+	if (!xrdb_load_str(db, "dwm.normbordercolor", "Dwm.Normbordercolor", normbordercolor, sizeof(normbordercolor)))
+		xrdb_load_str(db, "dwm.color8", "Dwm.Color8", normbordercolor, sizeof(normbordercolor));
+
+	if (!xrdb_load_str(db, "dwm.selbgcolor", "Dwm.Selbgcolor", selbgcolor, sizeof(selbgcolor)))
+		if (!xrdb_load_str(db, "dwm.color19", "Dwm.Color19", selbgcolor, sizeof(selbgcolor)))
+			xrdb_load_str(db, "dwm.color8", "Dwm.Color8", selbgcolor, sizeof(selbgcolor));
+
+	if (!xrdb_load_str(db, "dwm.selfgcolor", "Dwm.Selfgcolor", selfgcolor, sizeof(selfgcolor)))
+		if (!xrdb_load_str(db, "dwm.color4", "Dwm.Color4", selfgcolor, sizeof(selfgcolor)))
+			xrdb_load_str(db, "dwm.color15", "Dwm.Color15", selfgcolor, sizeof(selfgcolor));
+
+	if (!xrdb_load_str(db, "dwm.selbordercolor", "Dwm.Selbordercolor", selbordercolor, sizeof(selbordercolor)))
+		xrdb_load_str(db, "dwm.color4", "Dwm.Color4", selbordercolor, sizeof(selbordercolor));
+
+	if (!xrdb_load_str(db, "dwm.font", "Dwm.Font", font, sizeof(font))) {
+		if (xrdb_load_str(db, "dwm.faceName", "Dwm.FaceName", facename, sizeof(facename))) {
+			if (xrdb_load_str(db, "dwm.faceSize", "Dwm.FaceSize", facesize, sizeof(facesize)))
+				snprintf(font, sizeof(font), "%s:size=%s", facename, facesize);
+			else
+				snprintf(font, sizeof(font), "%s", facename);
+		}
+	}
+
+	if (!xrdb_load_str(db, "dwm.dmenufont", "Dwm.Dmenufont", dmenufont, sizeof(dmenufont)))
+		if (!xrdb_load_str(db, "dmenu.font", "Dmenu.Font", dmenufont, sizeof(dmenufont)))
+			snprintf(dmenufont, sizeof(dmenufont), "%s", font);
+
+	if (xrdb_load_str(db, "dwm.borderpx", "Dwm.Borderpx", buf, sizeof(buf))) {
+		ulval = strtoul(buf, &end, 10);
+		if (end != buf && *end == '\0')
+			borderpx = (unsigned int)ulval;
+	}
+
+	XrmDestroyDatabase(db);
+}
+
+void
+reloadxrdb(void)
+{
+	int i;
+	Monitor *m;
+	Client *c;
+	char oldfont[sizeof(font)];
+
+	snprintf(oldfont, sizeof(oldfont), "%s", font);
+	loadxrdb();
+	drw->scheme = NULL;
+	for (i = 0; i < LENGTH(colors); i++) {
+		drw_scm_free(drw, scheme[i], 3);
+		scheme[i] = drw_scm_create(drw, colors[i], 3);
+	}
+	if (strcmp(oldfont, font) != 0) {
+		Fnt *old = drw->fonts;
+		if (drw_fontset_create(drw, fonts, LENGTH(fonts))) {
+			drw_fontset_free(old);
+			lrpad = drw->fonts->h;
+			bh = drw->fonts->h + 2;
+			for (m = mons; m; m = m->next) {
+				updatebarpos(m);
+				XMoveResizeWindow(dpy, m->barwin, m->wx, m->by, m->ww, bh);
+			}
+			arrange(NULL);
+		} else {
+			drw->fonts = old;
+		}
+	}
+	for (m = mons; m; m = m->next) {
+		for (c = m->clients; c; c = c->next)
+			XSetWindowBorder(dpy, c->win,
+				scheme[(selmon && c == selmon->sel) ? SchemeSel : SchemeNorm][ColBorder].pixel);
+	}
+	drawbars();
+}
+
 int
 main(int argc, char *argv[])
 {
@@ -2152,6 +2335,8 @@ main(int argc, char *argv[])
 	if (!(dpy = XOpenDisplay(NULL)))
 		die("dwm: cannot open display");
 	checkotherwm();
+	XrmInitialize();
+	loadxrdb();
 	setup();
 #ifdef __OpenBSD__
 	if (pledge("stdio rpath proc exec", NULL) == -1)

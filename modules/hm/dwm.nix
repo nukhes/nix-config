@@ -40,9 +40,67 @@ _:
         runtimeInputs = with pkgs; [
           coreutils
           dmenu
+          findutils
+          xdg-utils
+          xrdb
         ];
         text = ''
-          find ~/var -not -path '*/.*' -type f | dmenu -i -l 20 | xargs -r -d '\n' xdg-open
+          declare -A xr=()
+          load_xresources() {
+            local line key val
+            while IFS= read -r line; do
+              [[ -z "$line" || "$line" =~ ^[[:space:]]*! ]] && continue
+              [[ "$line" != *:* ]] && continue
+              key="''${line%%:*}"
+              val="''${line#*:}"
+              key="''${key#"''${key%%[![:space:]]*}"}"
+              key="''${key%"''${key##*[![:space:]]}"}"
+              val="''${val#"''${val%%[![:space:]]*}"}"
+              val="''${val%"''${val##*[![:space:]]}"}"
+              [ -n "$key" ] && [ -n "$val" ] && xr["$key"]="$val"
+            done
+          }
+
+          xresources_file="''${XDG_CONFIG_HOME:-$HOME/.config}/X11/Xresources"
+          if [ -r "$xresources_file" ]; then
+            load_xresources < "$xresources_file"
+          fi
+          if xrdb_out="$(xrdb -query 2>/dev/null)" && [ -n "$xrdb_out" ]; then
+            load_xresources <<< "$xrdb_out"
+          fi
+
+          get_res() {
+            local k
+            for k in "$@"; do
+              if [ -n "''${xr[$k]:-}" ]; then
+                printf '%s' "''${xr[$k]}"
+                return 0
+              fi
+            done
+            return 1
+          }
+
+          nb="$(get_res dwm.normbgcolor '*.normbgcolor' '*normbgcolor' dwm.background '*.background' '*background' dwm.color0 '*.color0' '*color0' || printf '#000000')"
+          nf="$(get_res dwm.normfgcolor '*.normfgcolor' '*normfgcolor' dwm.foreground '*.foreground' '*foreground' dwm.color7 '*.color7' '*color7' || printf '#bbbbbb')"
+          sb="$(get_res dwm.selbgcolor '*.selbgcolor' '*selbgcolor' dwm.color19 '*.color19' '*color19' dwm.color8 '*.color8' '*color8' || printf '#121048')"
+          sf="$(get_res dwm.selfgcolor '*.selfgcolor' '*selfgcolor' dwm.color4 '*.color4' '*color4' dwm.color15 '*.color15' '*color15' || printf '#eeeeee')"
+
+          fn="$(get_res dwm.dmenufont '*.dmenufont' '*dmenufont' dmenu.font dwm.font '*.font' '*font' || true)"
+          if [ -z "$fn" ]; then
+            face_name="$(get_res dwm.faceName '*.faceName' '*faceName' || true)"
+            face_size="$(get_res dwm.faceSize '*.faceSize' '*faceSize' || true)"
+            if [ -n "$face_name" ] && [ -n "$face_size" ]; then
+              fn="''${face_name}:size=''${face_size}"
+            elif [ -n "$face_name" ]; then
+              fn="$face_name"
+            else
+              fn="monospace:size=9"
+            fi
+          fi
+
+          find ~/var -not -path '*/.*' -type f \
+            | dmenu -i -l 20 -fn "$fn" -nb "$nb" -nf "$nf" -sb "$sb" -sf "$sf" "$@" \
+            | xargs -r -d '\n' xdg-open
         '';
       };
 

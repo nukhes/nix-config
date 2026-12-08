@@ -1,21 +1,33 @@
 /* See LICENSE file for copyright and license details. */
 
+/* default appearance (overridden at runtime by Xresources) */
+static const unsigned int default_borderpx  = 2;
+static const char default_font[]            = "monospace:size=9";
+static const char default_normbgcolor[]     = "#000000";
+static const char default_normbordercolor[] = "#444444";
+static const char default_normfgcolor[]     = "#bbbbbb";
+static const char default_selfgcolor[]      = "#eeeeee";
+static const char default_selbordercolor[]  = "#121048";
+static const char default_selbgcolor[]      = "#121048";
+
 /* appearance */
-static const unsigned int borderpx  = 2;        /* border pixel of windows */
+static unsigned int borderpx        = 2;        /* border pixel of windows */
 static const unsigned int snap      = 32;       /* snap pixel */
 static const int showbar            = 1;        /* 0 means no bar */
 static const int topbar             = 1;        /* 0 means bottom bar */
-static const char *fonts[]          = { "monospace:size=9" };
-static const char dmenufont[]       = "monospace:size=9";
-static const char col_gray1[]       = "#000000";
-static const char col_gray2[]       = "#444444";
-static const char col_gray3[]       = "#bbbbbb";
-static const char col_gray4[]       = "#eeeeee";
-static const char col_accent[]      = "#121048";
+static char font[256]               = "monospace:size=9";
+static char dmenufont[256]          = "monospace:size=9";
+static const char *fonts[]          = { font };
+static char normbgcolor[64]         = "#000000";
+static char normbordercolor[64]     = "#444444";
+static char normfgcolor[64]         = "#bbbbbb";
+static char selfgcolor[64]          = "#eeeeee";
+static char selbordercolor[64]      = "#121048";
+static char selbgcolor[64]          = "#121048";
 static const char *colors[][3]      = {
-	/*               fg      2   bg         border   */
-	[SchemeNorm] = { col_gray3, col_gray1, col_gray2 },
-	[SchemeSel]  = { col_gray4, col_accent,  col_accent  },
+	/*               fg           bg           border   */
+	[SchemeNorm] = { normfgcolor, normbgcolor, normbordercolor },
+	[SchemeSel]  = { selfgcolor,  selbgcolor,  selbordercolor  },
 };
 
 /* tagging */
@@ -58,20 +70,30 @@ static const Layout layouts[] = {
 
 /* commands */
 static char dmenumon[2] = "0"; /* component of dmenucmd, manipulated in spawn() */
-static const char *dmenucmd[] = { 
+static const char *dmenucmd[] = {
 	"dmenu_run",
 	"-m", dmenumon,
 	"-fn", dmenufont,
-	"-nb", col_gray1,
-	"-nf", col_gray3,
-	"-sb", col_accent,
-	"-sf", col_gray4, NULL
+	"-nb", normbgcolor,
+	"-nf", normfgcolor,
+	"-sb", selbgcolor,
+	"-sf", selfgcolor,
+	NULL
 };
 static const char *termcmd[] = { "alacritty", NULL };
 static const char *browsercmd[] = { "firefox", NULL };
 static const char screenshotcmd[] = "/etc/profiles/per-user/user/bin/screenshot";
 static const char lockcmd[] = "/etc/profiles/per-user/user/bin/lock-screen";
-static const char findcmd[] = "/etc/profiles/per-user/user/bin/find-files";
+static const char *findcmd[] = {
+	"/etc/profiles/per-user/user/bin/find-files",
+	"-m", dmenumon,
+	"-fn", dmenufont,
+	"-nb", normbgcolor,
+	"-nf", normfgcolor,
+	"-sb", selbgcolor,
+	"-sf", selfgcolor,
+	NULL
+};
 
 static const Key keys[] = {
 	/* modifier                     key        2function        argument */
@@ -111,7 +133,7 @@ static const Key keys[] = {
 	{ MODKEY|ShiftMask,             XK_q,      quit,           {0} },
 	{ MODKEY|ShiftMask,             XK_l,      spawn,          SHCMD(lockcmd) },
 	{ MODKEY|ShiftMask,             XK_s,      spawn,          SHCMD(screenshotcmd) },
-	{ MODKEY|ShiftMask,             XK_p,      spawn,          SHCMD(findcmd) },
+	{ MODKEY|ShiftMask,             XK_p,      spawn,          {.v = findcmd } },
 };
 
 /* button definitions */

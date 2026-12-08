@@ -17,7 +17,10 @@ stdenv.mkDerivation {
       let
         base = baseNameOf path;
       in
-      base != "dwm" && !(lib.hasSuffix ".o" base) && !(lib.hasSuffix ".tar.gz" base);
+      base != "dwm"
+      && base != "config.h"
+      && !(lib.hasSuffix ".o" base)
+      && !(lib.hasSuffix ".tar.gz" base);
   };
 
   buildInputs = [
