@@ -93,6 +93,14 @@ _:
         };
       };
 
+      # Upstream NixOS sunshine module sets Wants=graphical-session.target, which
+      # creates a keep-alive cycle with PartOf=graphical-session.target and prevents
+      # StopWhenUnneeded=yes from stopping graphical-session.target on X logout.
+      # Without clearing it, graphical-session.target stays active across X restarts
+      # and graphical user services (e.g. redshift, sxhkd, xss-lock) never restart
+      # for the new X server.
+      systemd.user.services.sunshine.wants = lib.mkForce [ ];
+
       users.users."user".extraGroups = [
         "uinput"
         "input"
