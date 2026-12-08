@@ -16,7 +16,7 @@ _:
         settings.redshift = {
           brightness-day = "1.0";
           transition = "1";
-          gamut = "1.0";
+          gamma = "1.0";
         };
       };
     };
