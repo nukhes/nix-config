@@ -5,6 +5,10 @@ _:
     programs = {
       nix-ld.enable = true;
       dconf.enable = true;
+      appimage = {
+        enable = true;
+        binfmt = true;
+      };
       thunar = {
         enable = true;
         plugins = with pkgs; [

@@ -149,6 +149,7 @@ _:
             ripgrep
             jq
             typst
+            ncdu
           ]
           ++ lib.optionals isLinux [
             xclip

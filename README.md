@@ -72,11 +72,6 @@ cd ~/src/nix-config
 sudo nixos-rebuild switch --flake .#$(hostname)
 ```
 
-## backup and recovery
-
-The daily Borg backup, Google Drive copy, and `borg-recover` restore helper are
-documented in [docs/backup.md](docs/backup.md).
-
 ## windows 11 vfio vm (arcgis pro)
 
 The single-GPU passthrough virtual machine on `x99` (including VBIOS, ISO placement,

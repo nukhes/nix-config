@@ -11,6 +11,17 @@ in
     };
 
     services = {
+      udev.packages = [
+        (pkgs.writeTextFile {
+          name = "70-attack-shark-v3.rules";
+          text = ''
+            SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1d57", ATTRS{idProduct}=="fa60", MODE="0660", TAG+="uaccess"
+            SUBSYSTEM=="usb", ATTRS{idVendor}=="1d57", ATTRS{idProduct}=="fa60", MODE="0660", TAG+="uaccess"
+          '';
+          destination = "/etc/udev/rules.d/70-attack-shark-v3.rules";
+        })
+      ];
+
       pcscd.enable = true;
       openssh.enable = true;
       fstrim.enable = true;

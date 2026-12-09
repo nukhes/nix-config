@@ -26,7 +26,6 @@ builtins.listToAttrs (
       "syncthing/hackbook/key"
       "syncthing/hackbook/cert"
 
-      "google/common/borg"
       "google/common/rclone"
       "google/common/vdirsyncer"
 
