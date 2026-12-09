@@ -49,7 +49,7 @@ _:
         createDirectories = true;
         download = "${home}/tmp";
         desktop = home;
-        documents = "${home}/var/bib";
+        documents = "${home}/var";
         music = home;
         pictures = home;
         projects = "${home}/src";
