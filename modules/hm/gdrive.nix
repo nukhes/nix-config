@@ -21,7 +21,7 @@ _:
       mkMountService =
         remote:
         let
-          mountPoint = "${homeDirectory}/var/gdrive/${remote}";
+          mountPoint = "${homeDirectory}/.gdrive/${remote}";
         in
         {
           Unit = {

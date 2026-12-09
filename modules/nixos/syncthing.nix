@@ -50,11 +50,8 @@ in
             maxConflicts = 5;
             fsWatcherDelayS = 120;
             ignorePatterns = [
-              "vault/.obsidian/workspace*"
-              "vault/.obsidian/cache"
-              "vault/.trash/**"
-              "gdrive"
-              "geo"
+              "80-vault/.obsidian/cache"
+              "80-vault/.trash/**"
             ];
             versioning = {
               type = "simple";
