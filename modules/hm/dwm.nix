@@ -131,6 +131,8 @@ _:
           vol_str=""
           mem_str=""
           bat_str=""
+          periph_bat_str=""
+          force_periph=1
 
           read_mem() {
             local key val mem_total=0 mem_avail=0
@@ -169,6 +171,70 @@ _:
                 ;;
             esac
             bat_str="$icon ''${cap}%"
+          }
+
+          read_periph_bat() {
+            periph_bat_str=""
+            local entries=() now d scope cap st model icon chg f k v kind updated state_dir
+            printf -v now '%(%s)T' -1
+
+            # Fonte 1 (kernel): baterias de periféricos (Bluetooth GATT, HID++, etc.)
+            for d in /sys/class/power_supply/*; do
+              [ -d "$d" ] || continue
+              [ -r "$d/scope" ] || continue
+              read -r scope < "$d/scope" 2>/dev/null || continue
+              [ "$scope" = "Device" ] || continue
+              [ -r "$d/capacity" ] || continue
+              read -r cap < "$d/capacity" 2>/dev/null || continue
+              [[ "$cap" =~ ^[0-9]+$ ]] || continue
+              read -r st < "$d/status" 2>/dev/null || st=""
+              model=""
+              [ -r "$d/model_name" ] && read -r model < "$d/model_name" 2>/dev/null || true
+              case "''${model,,} ''${d,,}" in
+                *mouse*|*pointer*) icon="󰍽" ;;
+                *keyboard*|*kbd*) icon="󰌌" ;;
+                *headset*|*headphone*|*audio*|*buds*) icon="󰋋" ;;
+                *controller*|*gamepad*|*joystick*|*dualshock*|*dualsense*) icon="󰊴" ;;
+                *) icon="󰂯" ;;
+              esac
+              chg=""
+              [ "$st" = "Charging" ] && chg="󰂄"
+              entries+=("''${icon}''${chg} ''${cap}%")
+            done
+
+            # Fonte 2 (hidraw bridge): arquivos de estado em $XDG_RUNTIME_DIR/peripheral-battery/
+            state_dir="''${XDG_RUNTIME_DIR:-/tmp/peripheral-battery-$UID}/peripheral-battery"
+            for f in "$state_dir"/*.state; do
+              [ -r "$f" ] || continue
+              kind="device" cap="" st="" updated="0"
+              while IFS='=' read -r k v; do
+                case "$k" in
+                  kind) kind="$v" ;;
+                  capacity) cap="$v" ;;
+                  status) st="$v" ;;
+                  updated) updated="$v" ;;
+                esac
+              done < "$f"
+              [[ "$cap" =~ ^[0-9]+$ ]] || continue
+              [[ "$updated" =~ ^[0-9]+$ ]] || continue
+              if (( now - updated > 3600 )); then
+                continue
+              fi
+              case "''${kind,,}" in
+                *mouse*|*pointer*) icon="󰍽" ;;
+                *keyboard*|*kbd*) icon="󰌌" ;;
+                *headset*|*headphone*|*audio*|*buds*) icon="󰋋" ;;
+                *controller*|*gamepad*|*joystick*) icon="󰊴" ;;
+                *) icon="󰂯" ;;
+              esac
+              chg=""
+              [ "$st" = "Charging" ] && chg="󰂄"
+              entries+=("''${icon}''${chg} ''${cap}%")
+            done
+
+            if (( ''${#entries[@]} > 0 )); then
+              periph_bat_str="''${entries[*]}"
+            fi
           }
 
           read_vol() {
@@ -215,6 +281,7 @@ _:
           wake() {
             woken=1
             force_vol=1
+            force_periph=1
             [ -n "$sleep_pid" ] && kill "$sleep_pid" 2>/dev/null || true
           }
 
@@ -238,6 +305,10 @@ _:
             if (( tick % 5 == 0 )); then
               read_bat
             fi
+            if (( tick % 5 == 0 )) || (( force_periph == 1 )); then
+              read_periph_bat
+              force_periph=0
+            fi
 
             printf -v date_str '󰃰 %(%Y-%m-%d %H:%M:%S)T' -1
 
@@ -245,6 +316,7 @@ _:
             [ -n "$net_str" ] && parts+=("$net_str")
             [ -n "$vol_str" ] && parts+=("$vol_str")
             [ -n "$mem_str" ] && parts+=("$mem_str")
+            [ -n "$periph_bat_str" ] && parts+=("$periph_bat_str")
             [ -n "$bat_str" ] && parts+=("$bat_str")
             parts+=("$date_str")
 
