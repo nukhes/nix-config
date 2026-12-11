@@ -29,7 +29,7 @@ _:
       overrides = {
         "com.usebottles.bottles".Context.filesystems = [
           "xdg-data/applications:create"
-          "~/.local/share/games"
+          "xdg-data/games"
           "xdg-run/dri:ro"
           "~/.config:ro"
         ];

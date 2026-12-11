@@ -38,5 +38,7 @@ builtins.listToAttrs (
       "bitwarden/secrets"
 
       "xmpp/nukhes/password"
+
+      "github/nukhes/nix-access-tokens"
     ]
 )

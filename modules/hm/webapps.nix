@@ -106,7 +106,7 @@ _:
         description = ''
           Web apps declarativos unificados baseados no Google Chrome (--app=URL).
           Cada entrada gera um lançador minimalista no PATH (dmenu/terminal) e um
-          arquivo .desktop próprio em ~/.local/share/applications/.
+          arquivo .desktop próprio em XDG_DATA_HOME/applications/.
         '';
       };
 

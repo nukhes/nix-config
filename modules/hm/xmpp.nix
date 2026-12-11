@@ -60,7 +60,7 @@ in
       mucRoomsFile = pkgs.writeText "dino-mucs.json" (builtins.toJSON mucRooms);
 
       # Script idempotente para provisionar a conta e os favoritos MUC no SQLite
-      # local do Dino (~/.local/share/dino/dino.db):
+      # local do Dino ($XDG_DATA_HOME/dino/dino.db):
       #   - Lê a senha apenas em runtime a partir de `passwordPath` (nunca entra na /nix/store)
       #   - Usa parâmetros SQLite (?) e nunca expõe a senha em argumentos de processo
       #   - Não cria `_meta`, permitindo que o Qlite (v29) do Dino crie todas as
@@ -85,9 +85,8 @@ in
         )
         MUC_ROOMS = json.loads(MUC_ROOMS_FILE.read_text(encoding="utf-8"))
 
-        DATA_HOME = Path(
-            os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share")
-        )
+        DEFAULT_DATA_HOME = ${builtins.toJSON config.xdg.dataHome}
+        DATA_HOME = Path(os.environ.get("XDG_DATA_HOME") or DEFAULT_DATA_HOME)
         DINO_DIR = DATA_HOME / "dino"
         DB_PATH = DINO_DIR / "dino.db"
         SEEDED_FILE = DINO_DIR / ".nix-seeded-mucs"
@@ -314,8 +313,9 @@ in
             )
             MUC_ROOMS = json.loads(MUC_ROOMS_FILE.read_text(encoding="utf-8"))
 
+            DEFAULT_DATA_HOME = ${builtins.toJSON config.xdg.dataHome}
             DATA_HOME = Path(
-                os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share")
+                os.environ.get("XDG_DATA_HOME") or DEFAULT_DATA_HOME
             )
             DINO_DIR = DATA_HOME / "dino"
             SYNCED_FILE = DINO_DIR / ".nix-synced-bookmarks"

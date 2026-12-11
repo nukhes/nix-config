@@ -11,7 +11,7 @@ _:
       programs.obsidian.enable = true;
 
       home.activation.cloneObsidianVault = config.lib.dag.entryAfter [ "writeBoundary" ] ''
-        TARGET_DIR="$HOME/var/80-vault"
+        TARGET_DIR="${config.xdg.dataHome}/vault"
         REPO_URL="git@github.com:nukhes/notes.git"
         if [ ! -d "$TARGET_DIR" ]; then
           export GIT_SSH_COMMAND="${pkgs.openssh}/bin/ssh -o StrictHostKeyChecking=accept-new"

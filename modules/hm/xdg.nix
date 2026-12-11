@@ -44,6 +44,8 @@ _:
 
       xresources.path = "${config.xdg.configHome}/X11/Xresources";
 
+      xdg.enable = true;
+
       xdg.userDirs = {
         enable = true;
         createDirectories = true;

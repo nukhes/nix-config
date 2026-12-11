@@ -70,36 +70,30 @@ static const Layout layouts[] = {
 
 /* commands */
 static char dmenumon[2] = "0"; /* component of dmenucmd, manipulated in spawn() */
-static const char *dmenucmd[] = {
-	"dmenu_run",
-	"-m", dmenumon,
-	"-fn", dmenufont,
-	"-nb", normbgcolor,
-	"-nf", normfgcolor,
-	"-sb", selbgcolor,
-	"-sf", selfgcolor,
+#define DMENU_ARGS \
+	"-m", dmenumon, \
+	"-fn", dmenufont, \
+	"-nb", normbgcolor, \
+	"-nf", normfgcolor, \
+	"-sb", selbgcolor, \
+	"-sf", selfgcolor, \
 	NULL
-};
-static const char *termcmd[] = { "alacritty", NULL };
-static const char *browsercmd[] = { "firefox", NULL };
+static const char *dmenucmd[] = { "dmenu_run", DMENU_ARGS };
+static const char *findcmd[] = { "/etc/profiles/per-user/user/bin/find-files", DMENU_ARGS };
 static const char screenshotcmd[] = "/etc/profiles/per-user/user/bin/screenshot";
 static const char lockcmd[] = "/etc/profiles/per-user/user/bin/lock-screen";
-static const char *findcmd[] = {
-	"/etc/profiles/per-user/user/bin/find-files",
-	"-m", dmenumon,
-	"-fn", dmenufont,
-	"-nb", normbgcolor,
-	"-nf", normfgcolor,
-	"-sb", selbgcolor,
-	"-sf", selfgcolor,
-	NULL
-};
+
+static const char *termcmd[] = { "alacritty", NULL };
+static const char *browsercmd[] = { "firefox", NULL };
+static const char *filescmd[] = { "thunar", NULL };
+
 
 static const Key keys[] = {
 	/* modifier                     key        2function        argument */
 	{ MODKEY,                       XK_p,      spawn,          {.v = dmenucmd } },
 	{ MODKEY|ShiftMask,             XK_Return, spawn,          {.v = termcmd } },
 	{ MODKEY|ShiftMask,             XK_b,      spawn,          {.v = browsercmd } },
+	{ MODKEY|ShiftMask,             XK_f,      spawn,          {.v = filescmd } },
 	{ MODKEY,                       XK_b,      togglebar,      {0} },
 	{ MODKEY,                       XK_j,      focusstack,     {.i = +1 } },
 	{ MODKEY,                       XK_k,      focusstack,     {.i = -1 } },

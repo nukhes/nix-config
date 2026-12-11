@@ -61,7 +61,6 @@ in
 
     environment.sessionVariables = {
       ZDOTDIR = "$HOME/.config/zsh";
-      GNUPGHOME = "$HOME/.local/share/gnupg";
     };
 
     systemd.user.services.polkit-gnome-authentication-agent-1 = {
