@@ -1,71 +1,76 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
-# Colors for output
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-RED='\033[0;31m'
-NC='\033[0m' # No Color
+REPO_SSH="git@github.com:nukhes/nix-config.git"
+REPO_HTTPS="https://github.com/nukhes/nix-config.git"
+NIX_CONFIG_DIR="${NIX_CONFIG_DIR:-$HOME/src/nix-config}"
 
-info() { echo -e "${GREEN}[INFO]${NC} $1"; }
-warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
-error() { echo -e "${RED}[ERROR]${NC} $1"; }
+log()  { printf '[bootstrap] %s\n' "$*"; }
+warn() { printf '[bootstrap] WARN: %s\n' "$*" >&2; }
+die()  { printf '[bootstrap] ERROR: %s\n' "$*" >&2; exit 1; }
 
-info "Starting NixOS configuration bootstrap..."
+OS="$(uname -s)"
+HOST="${1:-$(hostname -s 2>/dev/null || cat /etc/hostname 2>/dev/null || true)}"
+[ -n "$HOST" ] || die "Could not determine hostname (pass it as first argument)."
 
-# --- 1. Checkups ---
-info "Performing checkups..."
+log "Target: $HOST ($OS)"
 
-if [ ! -f "/etc/hostname" ]; then
-    error "/etc/hostname not found. Cannot determine hostname."
-    exit 1
-fi
-HOST=$(cat /etc/hostname)
-info "Detected hostname: $HOST"
-
-# Check for personal SSH keys
-if ! ls "$HOME"/.ssh/id_* >/dev/null 2>&1; then
-    warn "No SSH keys found in ~/.ssh/. You might not be able to clone via SSH."
-    read -p "Press enter to continue anyway, or Ctrl+C to abort..."
-fi
-
-# Check for system SSH keys
-if ! ls /etc/ssh/ssh_host_* >/dev/null 2>&1; then
-    warn "No SSH host keys found in /etc/ssh/. Agenix decryption might fail."
-    read -p "Press enter to continue anyway, or Ctrl+C to abort..."
-fi
-
-# Check for unwanted default XDG directories in home
-for dir in Desktop Downloads Templates Public Documents Music Pictures Videos Projects; do
-    if [ -d "$HOME/$dir" ]; then
-        rmdir "$HOME/$dir" 2>/dev/null \
-            && printf "Removed: ~/%s\n" "$dir" \
-            || printf "Ignored (not empty): ~/%s\n" "$dir"
-    fi
+has_ssh_key=0
+for k in "$HOME"/.ssh/id_ed25519 "$HOME"/.ssh/id_rsa; do
+  if [ -f "$k" ]; then
+    has_ssh_key=1
+    break
+  fi
 done
 
-# --- 2. Git Clone ---
-NIX_CONFIG_DIR="${NIX_CONFIG_DIR:-$HOME/src/nix-config}"
-mkdir -p "$HOME/src" "$HOME/tmp" "$HOME/var"
-
-if [ -d "$NIX_CONFIG_DIR" ]; then
-    warn "$NIX_CONFIG_DIR already exists. Skipping clone step."
-else
-    info "Cloning repository..."
-    if ! command -v git >/dev/null 2>&1; then
-        info "Git is not installed. Using nix-shell to provide git..."
-        nix-shell -p git --run "git clone git@github.com:nukhes/nix-config.git \"$NIX_CONFIG_DIR\""
-    else
-        git clone git@github.com:nukhes/nix-config.git "$NIX_CONFIG_DIR"
-    fi
+if [ "$OS" = "Linux" ] && [ ! -f /etc/ssh/ssh_host_ed25519_key ]; then
+  warn "/etc/ssh/ssh_host_ed25519_key not found; agenix decryption will fail until host key exists."
 fi
 
-# --- 3. NixOS Rebuild ---
-info "Applying NixOS configuration for $HOST..."
+mkdir -p "$(dirname "$NIX_CONFIG_DIR")" "$HOME/tmp" "$HOME/var"
+
+if [ -d "$NIX_CONFIG_DIR" ]; then
+  log "$NIX_CONFIG_DIR already exists; skipping clone."
+else
+  repo_url="$REPO_HTTPS"
+  if [ "$has_ssh_key" -eq 1 ]; then
+    repo_url="$REPO_SSH"
+  else
+    warn "No personal SSH private key found; cloning over HTTPS ($REPO_HTTPS)."
+  fi
+
+  log "Cloning $repo_url -> $NIX_CONFIG_DIR"
+  if command -v git >/dev/null 2>&1; then
+    git clone "$repo_url" "$NIX_CONFIG_DIR"
+  else
+    nix --extra-experimental-features 'nix-command flakes' shell nixpkgs#git -c \
+      git clone "$repo_url" "$NIX_CONFIG_DIR"
+  fi
+fi
+
 cd "$NIX_CONFIG_DIR"
-sudo nixos-rebuild switch --flake ".#$HOST"
 
-# Ensure user can manage tailscale without sudo
-sudo tailscale set --operator="$USER"
+case "$OS" in
+  Linux)
+    log "Applying NixOS configuration (.#$HOST)..."
+    sudo nixos-rebuild switch \
+      --option extra-experimental-features 'nix-command flakes' \
+      --flake ".#$HOST"
+    if command -v tailscale >/dev/null 2>&1; then
+      sudo tailscale set --operator="${USER:-$(id -un)}" || warn "tailscale operator setup skipped (daemon not ready?)"
+    fi
+    ;;
+  Darwin)
+    log "Applying nix-darwin configuration (.#$HOST)..."
+    if command -v darwin-rebuild >/dev/null 2>&1; then
+      sudo darwin-rebuild switch --flake ".#$HOST"
+    else
+      sudo nix --extra-experimental-features 'nix-command flakes' run nix-darwin -- switch --flake ".#$HOST"
+    fi
+    ;;
+  *)
+    die "Unsupported OS: $OS"
+    ;;
+esac
 
-info "Bootstrap successfully completed!"
+log "Bootstrap completed."

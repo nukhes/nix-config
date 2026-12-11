@@ -1,4 +1,5 @@
 /* See LICENSE file for copyright and license details. */
+#include <X11/XF86keysym.h>
 
 /* default appearance (overridden at runtime by Xresources) */
 static const unsigned int default_borderpx  = 2;
@@ -79,13 +80,32 @@ static char dmenumon[2] = "0"; /* component of dmenucmd, manipulated in spawn() 
 	"-sf", selfgcolor, \
 	NULL
 static const char *dmenucmd[] = { "dmenu_run", DMENU_ARGS };
-static const char *findcmd[] = { "/etc/profiles/per-user/user/bin/find-files", DMENU_ARGS };
-static const char screenshotcmd[] = "/etc/profiles/per-user/user/bin/screenshot";
-static const char lockcmd[] = "/etc/profiles/per-user/user/bin/lock-screen";
+static const char *findcmd[] = { "find-files", DMENU_ARGS };
+static const char *screenshotcmd[] = { "screenshot", NULL };
+static const char *lockcmd[] = { "lock-screen", NULL };
 
-static const char *termcmd[] = { "alacritty", NULL };
+static const char *termcmd[] = { "st", NULL };
 static const char *browsercmd[] = { "firefox", NULL };
 static const char *filescmd[] = { "thunar", NULL };
+
+static const char *volupcmd[] = {
+	"/bin/sh", "-c",
+	"wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 10%+ && systemctl --user kill -s USR1 dwm-status.service",
+	NULL
+};
+static const char *voldowncmd[] = {
+	"/bin/sh", "-c",
+	"wpctl set-volume @DEFAULT_AUDIO_SINK@ 10%- && systemctl --user kill -s USR1 dwm-status.service",
+	NULL
+};
+static const char *volmutecmd[] = {
+	"/bin/sh", "-c",
+	"wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && systemctl --user kill -s USR1 dwm-status.service",
+	NULL
+};
+static const char *micmutecmd[] = { "wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle", NULL };
+static const char *briupcmd[] = { "brightnessctl", "set", "+5%", NULL };
+static const char *bridowncmd[] = { "brightnessctl", "set", "5%-", NULL };
 
 
 static const Key keys[] = {
@@ -124,10 +144,17 @@ static const Key keys[] = {
 	TAGKEYS(                        XK_7,                      6)
 	TAGKEYS(                        XK_8,                      7)
 	TAGKEYS(                        XK_9,                      8)
-	{ MODKEY|ShiftMask,             XK_q,      quit,           {0} },
-	{ MODKEY|ShiftMask,             XK_l,      spawn,          SHCMD(lockcmd) },
-	{ MODKEY|ShiftMask,             XK_s,      spawn,          SHCMD(screenshotcmd) },
-	{ MODKEY|ShiftMask,             XK_p,      spawn,          {.v = findcmd } },
+	{ MODKEY|ShiftMask,             XK_q,                     quit,           {0} },
+	{ MODKEY|ShiftMask,             XK_l,                     spawn,          {.v = lockcmd } },
+	{ MODKEY|ShiftMask,             XK_s,                     spawn,          {.v = screenshotcmd } },
+	{ MODKEY|ShiftMask,             XK_p,                     spawn,          {.v = findcmd } },
+	{ 0,                            XK_Print,                 spawn,          {.v = screenshotcmd } },
+	{ 0,                            XF86XK_AudioRaiseVolume,  spawn,          {.v = volupcmd } },
+	{ 0,                            XF86XK_AudioLowerVolume,  spawn,          {.v = voldowncmd } },
+	{ 0,                            XF86XK_AudioMute,         spawn,          {.v = volmutecmd } },
+	{ 0,                            XF86XK_AudioMicMute,      spawn,          {.v = micmutecmd } },
+	{ 0,                            XF86XK_MonBrightnessUp,   spawn,          {.v = briupcmd } },
+	{ 0,                            XF86XK_MonBrightnessDown, spawn,          {.v = bridowncmd } },
 };
 
 /* button definitions */
