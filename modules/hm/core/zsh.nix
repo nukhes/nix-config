@@ -76,14 +76,14 @@ let
     agenix-add() {
       (
         cd "$NIX_CONFIG_DIR" || return 1
-        ${agenixBin} --edit "$@"
+        AGENIX_RULES="''${AGENIX_RULES:-$NIX_CONFIG_DIR/agenix-rules.nix}" ${agenixBin} --edit "$@"
       )
     }
 
     agenix-rekey() {
       (
         cd "$NIX_CONFIG_DIR" || return 1
-        ${agenixBin} --rekey
+        AGENIX_RULES="''${AGENIX_RULES:-$NIX_CONFIG_DIR/agenix-rules.nix}" ${agenixBin} --rekey
       )
     }
   '';

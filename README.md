@@ -17,7 +17,7 @@ nixos configuration for pedro henrique.
 .
 ├── flake.nix                    # entrypoint — auto-imports all .nix under modules/
 ├── flake.lock
-├── secrets.nix                  # agenix key declarations
+├── agenix-rules.nix             # agenix key declarations
 ├── secrets/                     # encrypted .age files
 ├── bootstrap.sh                 # first-install script
 └── modules/
@@ -231,7 +231,7 @@ chmod 600 ~/.ssh/id_ed25519
 ## secrets management
 
 secrets are encrypted with [agenix](https://github.com/ryantm/agenix). public keys
-for decryption are declared in `secrets.nix`. each host's `/etc/ssh/ssh_host_ed25519_key`
+for decryption are declared in `agenix-rules.nix`. each host's `/etc/ssh/ssh_host_ed25519_key`
 is used as the decryption identity (configured in `modules/nixos/user.nix`).
 
 to add a new secret:
@@ -251,7 +251,7 @@ ssh host key must be added to agenix so it can decrypt secrets (e.g. tailscale a
    ```bash
    ssh root@<new-host-ip> 'cat /etc/ssh/ssh_host_ed25519_key.pub'
    ```
-3. add the key to `secrets.nix` and include it in the `publicKeys` list.
+3. add the key to `agenix-rules.nix` and include it in the `publicKeys` list.
 4. re-key all secrets using the agenix cli:
    ```bash
    cd ~/src/nix-config

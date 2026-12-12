@@ -27,6 +27,8 @@ let
     );
 in
 (mkSecrets allHosts [
+  "netrc"
+
   "google/common/rclone"
   "google/common/vdirsyncer"
 

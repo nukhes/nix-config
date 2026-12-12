@@ -37,6 +37,9 @@ in
         init.defaultBranch = "main";
         pull.rebase = false;
         rebase.autoStash = true;
+        gpg.format = "ssh";
+        user.signingkey = "~/.ssh/id_ed25519.pub";
+        commit.gpgsign = true;
       };
       includes = [
         {

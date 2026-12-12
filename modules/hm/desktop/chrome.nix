@@ -12,6 +12,9 @@ in
     ];
 
     commandLineArgs = [
+      "--ignore-gpu-blocklist"
+      "--enable-unsafe-webgpu"
+      "--enable-features=Vulkan"
       "--no-first-run"
       "--no-default-browser-check"
       "--disable-search-engine-choice-screen"
