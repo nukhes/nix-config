@@ -23,20 +23,19 @@ in
     ../../modules/nixos/core/audio.nix
     ../../modules/nixos/core/bluetooth.nix
     ../../modules/nixos/core/stylix.nix
+    ../../modules/nixos/core/gnome-keyring.nix
 
     ../../modules/nixos/desktop/x11-dwm.nix
     ../../modules/nixos/desktop/thunar.nix
-    ../../modules/nixos/desktop/chrome.nix
     ../../modules/nixos/desktop/flatpak.nix
     ../../modules/nixos/desktop/portal.nix
+    ../../modules/nixos/desktop/syncthing.nix
+    ../../modules/nixos/desktop/zotero-compat.nix
 
     ../../modules/nixos/profiles/laptop.nix
 
     ../../modules/nixos/hardware/broadcom-wifi.nix
     ../../modules/nixos/hardware/hidraw.nix
-    ../../modules/nixos/hardware/syncthing.nix
-    ../../modules/nixos/hardware/zotero-compat.nix
-    ../../modules/nixos/hardware/gnome-keyring.nix
   ];
 
   networking = {

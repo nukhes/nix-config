@@ -14,26 +14,25 @@ _:
     ../../modules/nixos/core/audio.nix
     ../../modules/nixos/core/bluetooth.nix
     ../../modules/nixos/core/stylix.nix
+    ../../modules/nixos/core/gnome-keyring.nix
 
     ../../modules/nixos/desktop/x11-dwm.nix
     ../../modules/nixos/desktop/thunar.nix
-    ../../modules/nixos/desktop/chrome.nix
     ../../modules/nixos/desktop/flatpak.nix
     ../../modules/nixos/desktop/portal.nix
+    ../../modules/nixos/desktop/artcraft.nix
+    ../../modules/nixos/desktop/gaming.nix
+    ../../modules/nixos/desktop/sunshine.nix
+    ../../modules/nixos/desktop/syncthing.nix
+    ../../modules/nixos/desktop/tigervnc.nix
+    ../../modules/nixos/desktop/zotero-compat.nix
 
-    ../../modules/nixos/hardware/artcraft.nix
-    ../../modules/nixos/hardware/gaming.nix
     ../../modules/nixos/hardware/hidraw.nix
     ../../modules/nixos/hardware/input-leap.nix
     ../../modules/nixos/hardware/nvidia-maxwell.nix
     ../../modules/nixos/hardware/ollama.nix
     ../../modules/nixos/hardware/rgb.nix
-    ../../modules/nixos/hardware/sunshine.nix
-    ../../modules/nixos/hardware/syncthing.nix
-    ../../modules/nixos/hardware/tigervnc.nix
     ../../modules/nixos/hardware/virtualization.nix
-    ../../modules/nixos/hardware/zotero-compat.nix
-    ../../modules/nixos/hardware/gnome-keyring.nix
   ];
 
   my.inputLeap = {
