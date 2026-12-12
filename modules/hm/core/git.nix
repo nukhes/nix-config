@@ -1,4 +1,4 @@
-{ config, ... }:
+{ pkgs, config, ... }:
 
 let
   inherit (config.my) user;
@@ -40,6 +40,10 @@ in
         gpg.format = "ssh";
         user.signingkey = "~/.ssh/id_ed25519.pub";
         commit.gpgsign = true;
+        credential = {
+          helper = "${pkgs.git-credential-manager}/bin/git-credential-manager";
+          credentialStore = "secretservice";
+        };
       };
       includes = [
         {
@@ -47,12 +51,6 @@ in
           contents.core.hooksPath = ".githooks";
         }
       ];
-      extraConfig = {
-        credential = {
-          helper = "${pkgs.git-credential-manager}/bin/git-credential-manager";
-          credentialStore = "secretservice";
-        };
-      };
     };
 
     gh.enable = true;
