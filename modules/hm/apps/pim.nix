@@ -48,11 +48,11 @@ let
   mkMountService =
     remote:
     let
-      mountPoint = "${homeDirectory}/.gdrive/${remote}";
+      mountPoint = "/mnt/rclone/${remote}";
     in
     {
       Unit = {
-        Description = "Mount Google Drive (${remote})";
+        Description = "Mount Rclone Remote (${remote})";
         After = [
           "network-online.target"
           "agenix.service"
@@ -120,7 +120,7 @@ in
         "p052"
         "p322814"
       ];
-      description = "rclone remotes to mount under ~/.gdrive/<remote>.";
+      description = "rclone remotes to mount under /mnt/rclone/<remote>.";
     };
 
     rcloneCacheMaxSize = lib.mkOption {

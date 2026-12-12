@@ -84,7 +84,7 @@ static const char *findcmd[] = { "find-files", DMENU_ARGS };
 static const char *screenshotcmd[] = { "screenshot", NULL };
 static const char *lockcmd[] = { "lock-screen", NULL };
 
-static const char *termcmd[] = { "st", NULL };
+static const char *termcmd[] = { "zellij-terminal", NULL };
 static const char *browsercmd[] = { "firefox", NULL };
 static const char *filescmd[] = { "thunar", NULL };
 
