@@ -84,6 +84,10 @@ let
       Install.WantedBy = [ "default.target" ];
     };
 
+  environment.shellAliases = {
+    bkp-acervo = "rclone copy /mnt/kootion512/var/acervo p052_obscure:acervo --progress --transfers=4 --drive-chunk-size=64M"
+  };
+
   # --- Bitwarden (rbw) ---
   bwSecretPath = config.age.secrets.bitwarden.path;
   rbwPinentry = pkgs.writeShellApplication {
