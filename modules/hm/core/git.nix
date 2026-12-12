@@ -47,6 +47,12 @@ in
           contents.core.hooksPath = ".githooks";
         }
       ];
+      extraConfig = {
+        credential = {
+          helper = "${pkgs.git-credential-manager}/bin/git-credential-manager";
+          credentialStore = "secretservice";
+        };
+      };
     };
 
     gh.enable = true;
