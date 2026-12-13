@@ -13,7 +13,7 @@
         layout = "us";
         variant = "intl";
       };
-    }
+    };
     keyd = {
       enable = true;
       keyboards.default = {
