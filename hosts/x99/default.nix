@@ -17,6 +17,7 @@ _:
     ../../modules/nixos/core/gnome-keyring.nix
 
     ../../modules/nixos/desktop/x11-dwm.nix
+    ../../modules/nixos/desktop/keyboard.nix
     ../../modules/nixos/desktop/thunar.nix
     ../../modules/nixos/desktop/flatpak.nix
     ../../modules/nixos/desktop/portal.nix
@@ -27,7 +28,6 @@ _:
     ../../modules/nixos/desktop/tigervnc.nix
     ../../modules/nixos/desktop/zotero-compat.nix
 
-    ../../modules/nixos/hardware/fan-pwm.nix
     ../../modules/nixos/hardware/hidraw.nix
     ../../modules/nixos/hardware/input-leap.nix
     ../../modules/nixos/hardware/nvidia-maxwell.nix
@@ -35,13 +35,6 @@ _:
     ../../modules/nixos/hardware/rgb.nix
     ../../modules/nixos/hardware/virtualization.nix
   ];
-
-  # 2-pin fan on SYSFAN3 (no tachometer): lock manual duty cycle to 50%.
-  my.fanPwm.sysfan3 = {
-    chip = "nct6779";
-    channel = 3;
-    percent = 50;
-  };
 
   my.inputLeap = {
     role = "server";

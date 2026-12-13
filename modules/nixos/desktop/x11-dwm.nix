@@ -184,18 +184,10 @@ in
 
     xserver = {
       enable = true;
-      autoRepeatDelay = 200;
-      autoRepeatInterval = 35;
-      xkb = {
-        layout = "us";
-        variant = "intl";
-      };
-
       windowManager.dwm = {
         enable = true;
         package = dwmPkg;
       };
-
       # Runs before nixos-fake-graphical-session.target so user systemd units
       # inherit full session env and Xresources.
       displayManager.sessionCommands = ''
