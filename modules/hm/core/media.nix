@@ -2,11 +2,11 @@
 
 {
   home = {
-    packages = with pkgs; [
-      sox
-      mpv
-      ani-cli
-      spotify-player
+    packages = [
+      pkgs.sox
+      pkgs.mpv
+      pkgs.ani-cli
+      pkgs.spotify-player
     ];
 
     shellAliases = {

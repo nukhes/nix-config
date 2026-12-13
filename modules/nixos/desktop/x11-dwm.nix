@@ -6,9 +6,32 @@
 }:
 
 let
-  c = config.lib.stylix.colors.withHashtag;
-  termFont = "${config.stylix.fonts.monospace.name}:size=${toString config.stylix.fonts.sizes.terminal}:antialias=true:autohint=true";
-  dwmFont = "${config.stylix.fonts.monospace.name}:size=${toString config.stylix.fonts.sizes.desktop}";
+  # Stylix é opcional: quando desabilitado, usamos uma paleta/fonte de fallback
+  # para que dwm e st continuem compilando sem depender de config.stylix.*.
+  stylixEnable = config.stylix.enable or false;
+  stylixColors =
+    if stylixEnable then
+      config.lib.stylix.colors.withHashtag
+    else
+      {
+        base00 = "1a1a1a";
+        base02 = "3a3a3a";
+        base05 = "d0d0d0";
+        base0D = "5a9e8f";
+        base08 = "e06c75";
+        base0B = "98c379";
+        base0A = "d19a66";
+        base0E = "c678dd";
+        base0C = "56b6c2";
+        base03 = "2a2a2a";
+        base07 = "f0f0f0";
+      };
+  c = stylixColors;
+  stylixFont = if stylixEnable then config.stylix.fonts.monospace.name else "monospace";
+  stylixTerminalSize = if stylixEnable then toString config.stylix.fonts.sizes.terminal else "10";
+  stylixDesktopSize = if stylixEnable then toString config.stylix.fonts.sizes.desktop else "10";
+  termFont = "${stylixFont}:size=${stylixTerminalSize}:antialias=true:autohint=true";
+  dwmFont = "${stylixFont}:size=${stylixDesktopSize}";
 
   dwmColorsHeader = pkgs.writeText "dwm-colors.h" ''
     static const char normbgcolor[]     = "${c.base00}";
@@ -184,13 +207,13 @@ in
 
   environment = {
     pathsToLink = [ "/share/icons" ];
-    systemPackages = with pkgs; [
-      dmenu
+    systemPackages = [
+      pkgs.dmenu
       stPkg
-      xsetroot
-      gparted
-      hicolor-icon-theme
-      gnome-themes-extra
+      pkgs.xsetroot
+      pkgs.gparted
+      pkgs.hicolor-icon-theme
+      pkgs.gnome-themes-extra
     ];
   };
 }

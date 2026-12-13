@@ -8,10 +8,10 @@
 let
   sunshineResolution = pkgs.writeShellApplication {
     name = "sunshine-resolution";
-    runtimeInputs = with pkgs; [
-      gawk
-      gnugrep
-      xrandr
+    runtimeInputs = [
+      pkgs.gawk
+      pkgs.gnugrep
+      pkgs.xrandr
     ];
     text = ''
       OUTPUT="$(xrandr --query | awk '/ connected/{print $1; exit}')"

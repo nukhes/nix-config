@@ -72,6 +72,7 @@ def parse_xenta_telemetry(packet: bytes):
 #    --on-change hooks will automatically work for the new entry.
 # ==============================================================================
 
+
 PROTOCOLS = [
     {
         "id": "xenta-mouse",

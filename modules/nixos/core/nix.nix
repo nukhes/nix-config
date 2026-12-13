@@ -1,7 +1,12 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  secretsPath,
+  ...
+}:
 
 let
-  githubTokenSecret = ../../../secrets/github/nukhes/nix-access-tokens.age;
+  githubTokenSecret = "${secretsPath}/github/nukhes/nix-access-tokens.age";
   hasGithubTokenSecret = builtins.pathExists githubTokenSecret;
 in
 {

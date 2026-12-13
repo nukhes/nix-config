@@ -1,22 +1,28 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  secretsPath,
+  ...
+}:
 
 let
   hostname = config.networking.hostName;
   inherit (config.my) user;
 
-  # Direct path literals prevent copying the entire secrets/ tree to /nix/store.
+  # Caminhos absolutos do repositório (via specialArgs) evitam copiar a árvore
+  # secrets/ inteira para o /nix/store.
   hostSecrets = {
     x99 = {
-      key = ../../../secrets/syncthing/x99/key.age;
-      cert = ../../../secrets/syncthing/x99/cert.age;
+      key = "${secretsPath}/syncthing/x99/key.age";
+      cert = "${secretsPath}/syncthing/x99/cert.age";
     };
     x200 = {
-      key = ../../../secrets/syncthing/x200/key.age;
-      cert = ../../../secrets/syncthing/x200/cert.age;
+      key = "${secretsPath}/syncthing/x200/key.age";
+      cert = "${secretsPath}/syncthing/x200/cert.age";
     };
     hackbook = {
-      key = ../../../secrets/syncthing/hackbook/key.age;
-      cert = ../../../secrets/syncthing/hackbook/cert.age;
+      key = "${secretsPath}/syncthing/hackbook/key.age";
+      cert = "${secretsPath}/syncthing/hackbook/cert.age";
     };
   };
 

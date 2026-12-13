@@ -47,34 +47,32 @@ let
 in
 {
   home = {
-    packages =
-      with pkgs;
-      [
-        eza
-        bat
-        ripgrep
-        jq
-        typst
-        dust
-      ]
-      ++ lib.optionals isLinux [
-        xclip
-        cargo
-        gcc
-        rustc
-        lua
-        luarocks
-        btop
-        tectonic
-        wget
-        nixfmt
-        duckdb
-        android-tools
-        nmap
-        fping
-        mosh
-        xpra
-      ];
+    packages = [
+      pkgs.eza
+      pkgs.bat
+      pkgs.ripgrep
+      pkgs.jq
+      pkgs.typst
+      pkgs.dust
+    ]
+    ++ lib.optionals isLinux [
+      pkgs.xclip
+      pkgs.cargo
+      pkgs.gcc
+      pkgs.rustc
+      pkgs.lua
+      pkgs.luarocks
+      pkgs.btop
+      pkgs.tectonic
+      pkgs.wget
+      pkgs.nixfmt
+      pkgs.duckdb
+      pkgs.android-tools
+      pkgs.nmap
+      pkgs.fping
+      pkgs.mosh
+      pkgs.xpra
+    ];
 
     # On Linux, ZDOTDIR is exported via NixOS /etc/zshenv so ~/.zshenv is unnecessary.
     file = lib.mkIf isLinux { ".zshenv".enable = lib.mkForce false; };

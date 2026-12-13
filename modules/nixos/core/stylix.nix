@@ -1,8 +1,8 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
 {
   stylix = {
-    enable = true;
+    enable = lib.mkDefault true;
     polarity = "dark";
     base16Scheme = ../ayu-dark.yaml;
 

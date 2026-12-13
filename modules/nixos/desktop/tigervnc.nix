@@ -14,11 +14,11 @@ let
 
   x99ResCtl = pkgs.writeShellApplication {
     name = "x99-res-ctl";
-    runtimeInputs = with pkgs; [
-      coreutils
-      gawk
-      systemd
-      xrandr
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gawk
+      pkgs.systemd
+      pkgs.xrandr
     ];
     text = ''
       ${x11Env}
@@ -65,9 +65,9 @@ let
 
   x0vncserverRunner = pkgs.writeShellApplication {
     name = "x0vncserver-run";
-    runtimeInputs = with pkgs; [
-      coreutils
-      tigervnc
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.tigervnc
     ];
     text = ''
       ${x11Env}

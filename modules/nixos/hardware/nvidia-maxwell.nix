@@ -29,10 +29,10 @@
 
   environment = {
     variables.__GLX_VENDOR_LIBRARY_NAME = "nvidia";
-    systemPackages = with pkgs; [
-      nvtopPackages.nvidia
-      mesa-demos
-      vulkan-tools
+    systemPackages = [
+      pkgs.nvtopPackages.nvidia
+      pkgs.mesa-demos
+      pkgs.vulkan-tools
     ];
   };
 }

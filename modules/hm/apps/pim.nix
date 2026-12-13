@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  secretsPath,
   ...
 }:
 
@@ -10,9 +11,9 @@ let
   inherit (config.my) user locale;
   cfg = config.my.pim;
 
-  vdirSecret = ../../../secrets/google/common/vdirsyncer.age;
-  rcloneSecret = ../../../secrets/google/common/rclone.age;
-  bwSecret = ../../../secrets/bitwarden/secrets.age;
+  vdirSecret = "${secretsPath}/google/common/vdirsyncer.age";
+  rcloneSecret = "${secretsPath}/google/common/rclone.age";
+  bwSecret = "${secretsPath}/bitwarden/secrets.age";
   hasVdirSecret = builtins.pathExists vdirSecret;
   hasRcloneSecret = builtins.pathExists rcloneSecret;
   hasBwSecret = builtins.pathExists bwSecret;
@@ -24,9 +25,9 @@ let
 
   vdirInit = pkgs.writeShellApplication {
     name = "vdirsyncer-init";
-    runtimeInputs = with pkgs; [
-      coreutils
-      vdirsyncer
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.vdirsyncer
     ];
     text = ''
       [ -f "${vdirCfgFile}" ] || { printf 'vdirsyncer config missing: %s\n' "${vdirCfgFile}" >&2; exit 1; }
@@ -128,11 +129,11 @@ in
 
   config = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     home = {
-      packages = with pkgs; [
-        khal
-        vdirsyncer
-        rclone
-        dino
+      packages = [
+        pkgs.khal
+        pkgs.vdirsyncer
+        pkgs.rclone
+        pkgs.dino
       ];
       shellAliases.bkp-acervo = "rclone copy /mnt/kootion512/var/acervo p052_obscure:acervo --progress --transfers=4 --drive-chunk-size=64M";
       activation.setupVdirsyncerDir = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
@@ -164,7 +165,7 @@ in
     };
 
     programs.rbw = {
-      enable = true;
+      enable = hasBwSecret;
       settings = {
         inherit (user) email;
         base_url = "https://vault.bitwarden.com";

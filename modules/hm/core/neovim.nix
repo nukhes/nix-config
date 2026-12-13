@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, configPath, ... }:
 
 {
   programs.neovim = {
@@ -7,26 +7,26 @@
     viAlias = true;
     vimAlias = true;
 
-    plugins = with pkgs.vimPlugins; [
-      lualine-nvim
-      nvim-web-devicons
-      nvim-lspconfig
-      nvim-tree-lua
-      vim-lastplace
-      mini-pairs
-      vimwiki
-      vimtex
+    plugins = [
+      pkgs.vimPlugins.lualine-nvim
+      pkgs.vimPlugins.nvim-web-devicons
+      pkgs.vimPlugins.nvim-lspconfig
+      pkgs.vimPlugins.nvim-tree-lua
+      pkgs.vimPlugins.vim-lastplace
+      pkgs.vimPlugins.mini-pairs
+      pkgs.vimPlugins.vimwiki
+      pkgs.vimPlugins.vimtex
     ];
 
-    extraPackages = with pkgs; [
-      lua-language-server
-      pyright
-      typescript-language-server
-      nil
+    extraPackages = [
+      pkgs.lua-language-server
+      pkgs.pyright
+      pkgs.typescript-language-server
+      pkgs.nil
     ];
 
-    initLua = builtins.readFile ../../../config/nvim/init.lua;
+    initLua = builtins.readFile "${configPath}/nvim/init.lua";
   };
 
-  xdg.configFile."nvim/after/ftplugin/tex.lua".source = ../../../config/nvim/after/ftplugin/tex.lua;
+  xdg.configFile."nvim/after/ftplugin/tex.lua".source = "${configPath}/nvim/after/ftplugin/tex.lua";
 }

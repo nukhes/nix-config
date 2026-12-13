@@ -1,14 +1,18 @@
-{ lib, pkgs, ... }:
+{
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   statusPkg = pkgs.callPackage ../../../pkgs/status.nix { };
 
   screenshot = pkgs.writeShellApplication {
     name = "screenshot";
-    runtimeInputs = with pkgs; [
-      coreutils
-      maim
-      xclip
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.maim
+      pkgs.xclip
     ];
     text = ''
       tmp="$(mktemp --suffix=.png)"
@@ -35,10 +39,10 @@ let
 
   findFiles = pkgs.writeShellApplication {
     name = "find-files";
-    runtimeInputs = with pkgs; [
-      dmenu
-      findutils
-      xdg-utils
+    runtimeInputs = [
+      pkgs.dmenu
+      pkgs.findutils
+      pkgs.xdg-utils
     ];
     text = ''
       [ -d "$HOME/var" ] || exit 0
@@ -48,10 +52,10 @@ let
   };
 in
 {
-  home.packages = with pkgs; [
-    brightnessctl
-    xset
-    libnotify
+  home.packages = [
+    pkgs.brightnessctl
+    pkgs.xset
+    pkgs.libnotify
     screenshot
     lockScreen
     statusPkg

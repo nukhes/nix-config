@@ -3,6 +3,16 @@
 let
   inherit (inputs.nixpkgs) lib;
 
+  # Caminhos-raiz expostos a todos os módulos via specialArgs, evitando
+  # imports relativos profundos (../../../...) para arquivos de fonte
+  # (readFile/import/secrets). Não use para `callPackage` de derivações com
+  # `fileset.toSource { root = ../... }` — prefira caminhos relativos ao
+  # arquivo chamador nesses casos.
+  binPath = ../bin;
+  configPath = ../config;
+  secretsPath = ../secrets;
+  libPath = ./.;
+
   nixosCommonModules = [
     inputs.agenix.nixosModules.default
     inputs.stylix.nixosModules.stylix
@@ -26,6 +36,16 @@ let
     ../modules/nixos/hardware/hidraw.nix
   ];
 
+  commonSpecialArgs = {
+    inherit
+      inputs
+      binPath
+      configPath
+      secretsPath
+      libPath
+      ;
+  };
+
   mkSystem =
     {
       builder,
@@ -40,7 +60,7 @@ let
     }:
     builder {
       inherit system;
-      specialArgs = { inherit inputs; };
+      specialArgs = commonSpecialArgs;
       modules = [
         ../modules/shared/identity.nix
         ../modules/shared/nix.nix
@@ -51,7 +71,7 @@ let
               useGlobalPkgs = true;
               useUserPackages = true;
               backupFileExtension = "hm-bak";
-              extraSpecialArgs = { inherit inputs; };
+              extraSpecialArgs = commonSpecialArgs;
               users.${config.my.user.name}.imports = [
                 ../modules/shared/identity.nix
                 {

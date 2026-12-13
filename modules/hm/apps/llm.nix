@@ -3,14 +3,16 @@
   inputs,
   lib,
   pkgs,
+  secretsPath,
+  libPath,
   ...
 }:
 
 let
   inherit (config.xdg) configHome;
-  ollamaModels = import ../../../lib/ollama-models.nix;
-  geminiSecret = ../../../secrets/google/henriquealvesp052/gemini-api.age;
-  nvidiaSecret = ../../../secrets/nvidia/nv-api.age;
+  ollamaModels = import "${libPath}/ollama-models.nix";
+  geminiSecret = "${secretsPath}/google/henriquealvesp052/gemini-api.age";
+  nvidiaSecret = "${secretsPath}/nvidia/nv-api.age";
   hasGeminiSecret = builtins.pathExists geminiSecret;
   hasNvidiaSecret = builtins.pathExists nvidiaSecret;
   geminiKeyPath = config.age.secrets.gemini-p052.path;
@@ -21,9 +23,9 @@ let
 
   agyWrapper = pkgs.writeShellApplication {
     name = "agy";
-    runtimeInputs = with pkgs; [
-      bubblewrap
-      coreutils
+    runtimeInputs = [
+      pkgs.bubblewrap
+      pkgs.coreutils
     ];
     text = ''
       target_dir="''${XDG_CONFIG_HOME:-$HOME/.config}/gemini"

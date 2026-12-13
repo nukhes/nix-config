@@ -53,11 +53,11 @@ let
   # Unified libvirt QEMU hook & host GPU restore helper.
   vfioGpuHook = pkgs.writeShellApplication {
     name = "x99-vfio-gpu";
-    runtimeInputs = with pkgs; [
-      coreutils
-      kmod
-      psmisc
-      systemd
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.kmod
+      pkgs.psmisc
+      pkgs.systemd
     ];
     text = ''
       set_console() {
@@ -166,10 +166,10 @@ let
 
   x99VfioRescue = pkgs.writeShellApplication {
     name = "x99-vfio-rescue";
-    runtimeInputs = with pkgs; [
-      coreutils
-      procps
-      systemd
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.procps
+      pkgs.systemd
     ];
     text = ''
       sudo="/run/wrappers/bin/sudo"
@@ -182,12 +182,12 @@ let
 
   win11Ctl = pkgs.writeShellApplication {
     name = "win11-ctl";
-    runtimeInputs = with pkgs; [
-      coreutils
-      gnugrep
-      libvirt
-      usbutils
-      util-linux
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gnugrep
+      pkgs.libvirt
+      pkgs.usbutils
+      pkgs.util-linux
     ];
     text = ''
       export LIBVIRT_DEFAULT_URI="qemu:///system"
@@ -359,12 +359,12 @@ in
   ) usbDevices;
 
   environment = {
-    systemPackages = with pkgs; [
-      virt-manager
-      virtio-win
-      swtpm
-      pciutils
-      libguestfs
+    systemPackages = [
+      pkgs.virt-manager
+      pkgs.virtio-win
+      pkgs.swtpm
+      pkgs.pciutils
+      pkgs.libguestfs
       dumpVbiosAndVirtioIso
       win11Tools
       x99VfioRescue

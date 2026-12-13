@@ -18,12 +18,12 @@
     "vboxusers"
   ];
 
-  environment.systemPackages = with pkgs; [
-    distrobox
-    quickemu
-    quickgui
-    gnome-boxes
-    dnsmasq
-    phodav
+  environment.systemPackages = [
+    pkgs.distrobox
+    pkgs.quickemu
+    pkgs.quickgui
+    pkgs.gnome-boxes
+    pkgs.dnsmasq
+    pkgs.phodav
   ];
 }

@@ -11,13 +11,10 @@
     };
   };
 
-  home.packages = lib.optionals pkgs.stdenv.hostPlatform.isLinux (
-    with pkgs;
-    [
-      umu-launcher
-      protonup-qt
-      protontricks
-      winetricks
-    ]
-  );
+  home.packages = lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+    pkgs.umu-launcher
+    pkgs.protonup-qt
+    pkgs.protontricks
+    pkgs.winetricks
+  ];
 }

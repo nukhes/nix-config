@@ -1,7 +1,12 @@
-{ lib, pkgs, ... }:
+{
+  lib,
+  pkgs,
+  secretsPath,
+  ...
+}:
 
 let
-  eduroamSecret = ../../../secrets/wifi/eduroam.age;
+  eduroamSecret = "${secretsPath}/wifi/eduroam.age";
   mkDefaults = lib.mapAttrs (_: lib.mkDefault);
 in
 {

@@ -5,9 +5,9 @@ let
 
   displayHandler = pkgs.writeShellApplication {
     name = "display-handler";
-    runtimeInputs = with pkgs; [
-      xrandr
-      xset
+    runtimeInputs = [
+      pkgs.xrandr
+      pkgs.xset
     ];
     text = ''
       case "''${SRANDRD_EVENT:-}" in

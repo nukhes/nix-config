@@ -26,7 +26,10 @@ let
       (old: {
         postPatch = (old.postPatch or "") + ''
           if [ -f app/scripts/fetch_onecrl ]; then
-            printf '#!%s\nexit 0\n' "${pkgs.runtimeShell}" > app/scripts/fetch_onecrl
+            cat > app/scripts/fetch_onecrl <<'EOF'
+          #!${pkgs.runtimeShell}
+          exit 0
+          EOF
             chmod +x app/scripts/fetch_onecrl
           fi
         '';

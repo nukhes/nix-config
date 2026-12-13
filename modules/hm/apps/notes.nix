@@ -60,9 +60,9 @@ let
 
   configureCalibre = pkgs.writeShellApplication {
     name = "configure-calibre";
-    runtimeInputs = with pkgs; [
-      coreutils
-      jq
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.jq
     ];
     text = ''
       cfg_dir="${calibreConfigDir}" lib_dir="${calibreLibraryDir}"
@@ -173,11 +173,11 @@ let
 
   pdfToXtc = pkgs.writeShellApplication {
     name = "pdf-to-xtc";
-    runtimeInputs = with pkgs; [
-      coreutils
-      findutils
-      qpdf
-      uv
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.findutils
+      pkgs.qpdf
+      pkgs.uv
     ];
     text = ''
       case "''${1:-}" in -h|--help) printf 'Usage: pdf-to-xtc <PDF_DIR> [OUT_DIR]\n'; exit 0 ;; esac

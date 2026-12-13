@@ -5,13 +5,11 @@ let
   rule = mime: use: { inherit mime use; };
 in
 {
-  home.packages =
-    with pkgs;
-    [
-      ouch
-      unrar
-    ]
-    ++ lib.optional isLinux pkgs.sxiv;
+  home.packages = [
+    pkgs.ouch
+    pkgs.unrar
+  ]
+  ++ lib.optional isLinux pkgs.sxiv;
 
   programs.yazi = {
     enable = true;

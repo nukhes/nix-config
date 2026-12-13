@@ -1,7 +1,12 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  secretsPath,
+  ...
+}:
 
 let
-  tailscaleKey = ../../../secrets/tailscale/nukhes/key.age;
+  tailscaleKey = "${secretsPath}/tailscale/nukhes/key.age";
   hasTailscaleKey = builtins.pathExists tailscaleKey;
 in
 {

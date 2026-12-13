@@ -9,14 +9,14 @@
 
   programs.thunar = {
     enable = true;
-    plugins = with pkgs; [
-      (thunar-archive-plugin.overrideAttrs (old: {
+    plugins = [
+      (pkgs.thunar-archive-plugin.overrideAttrs (old: {
         postInstall = (old.postInstall or "") + ''
-          ln -s ${xarchiver}/libexec/thunar-archive-plugin/xarchiver.tap \
+          ln -s ${pkgs.xarchiver}/libexec/thunar-archive-plugin/xarchiver.tap \
             $out/libexec/thunar-archive-plugin/xarchiver.tap
         '';
       }))
-      thunar-volman
+      pkgs.thunar-volman
     ];
   };
 

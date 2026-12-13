@@ -1,10 +1,15 @@
-{ lib, pkgs, ... }:
+{
+  lib,
+  pkgs,
+  libPath,
+  ...
+}:
 
 {
   services.ollama = {
     enable = true;
     package = pkgs.ollama-vulkan;
-    loadModels = map (m: m.id) (import ../../../lib/ollama-models.nix);
+    loadModels = map (m: m.id) (import "${libPath}/ollama-models.nix");
     environmentVariables = {
       OLLAMA_FLASH_ATTENTION = "1";
       OLLAMA_KV_CACHE_TYPE = "q8_0";

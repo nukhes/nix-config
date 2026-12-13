@@ -54,19 +54,21 @@ stdenv.mkDerivation (finalAttrs: {
     runHook postInstall
   '';
 
-  preFixup = ''
-        qtWrapperArgs+=(
-          --run '
-            cfg_dir="''${XDG_CONFIG_HOME:-$HOME/.config}/lsfg-vk"
-            cfg="$cfg_dir/conf.toml"
-            dll="'"$out"'/lib/lossless/Lossless.dll"
-            mkdir -p "$cfg_dir"
-            if [ ! -f "$cfg" ]; then
-              cat > "$cfg" <<CONF
+  postFixup = ''
+    mv "$out/bin/lsfg-vk-ui" "$out/bin/.lsfg-vk-ui-qt"
+    cat > "$out/bin/lsfg-vk-ui" <<EOF
+    #!${stdenv.shell}
+    set -eu
+    cfg_dir="\''${XDG_CONFIG_HOME:-\$HOME/.config}/lsfg-vk"
+    cfg="\$cfg_dir/conf.toml"
+    dll="$out/lib/lossless/Lossless.dll"
+    mkdir -p "\$cfg_dir"
+    if [ ! -f "\$cfg" ]; then
+      cat > "\$cfg" <<CONF
     version = 1
 
     [global]
-    dll = "$dll"
+    dll = "\$dll"
 
     [[game]]
     exe = "games"
@@ -76,11 +78,12 @@ stdenv.mkDerivation (finalAttrs: {
     hdr_mode = false
     experimental_present_mode = "fifo"
     CONF
-            else
-              ${gnused}/bin/sed -i "s|^dll = \"/nix/store/.*\"|dll = \"$dll\"|" "$cfg"
-            fi
-          '
-        )
+    else
+      ${gnused}/bin/sed -i "s|^dll = \"/nix/store/.*\"|dll = \"\$dll\"|" "\$cfg"
+    fi
+    exec "$out/bin/.lsfg-vk-ui-qt" "\$@"
+    EOF
+    chmod +x "$out/bin/lsfg-vk-ui"
   '';
 
   meta = {

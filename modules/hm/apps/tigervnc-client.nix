@@ -6,11 +6,11 @@ let
 
   x99VncClient = pkgs.writeShellApplication {
     name = "x99-vnc";
-    runtimeInputs = with pkgs; [
-      coreutils
-      iputils
-      openssh
-      tigervnc
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.iputils
+      pkgs.openssh
+      pkgs.tigervnc
     ];
     text = ''
       HOST="''${X99_VNC_HOST:-${x99Ip}}"

@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  binPath,
   ...
 }:
 
@@ -10,7 +11,7 @@ let
     pkgs.writers.writePython3Bin "peripheral-battery-watch" { flakeIgnore = [ "E501" ]; }
       (
         lib.removePrefix "#!/usr/bin/env python3\n" (
-          builtins.readFile ../../../bin/peripheral-battery/peripheral-battery-watch.py
+          builtins.readFile "${binPath}/peripheral-battery/peripheral-battery-watch.py"
         )
       );
 
@@ -18,7 +19,7 @@ let
     name = "peripheral-battery";
     runtimeInputs = [ pkgs.coreutils ];
     text = builtins.replaceStrings [ "#!/usr/bin/env bash\nset -euo pipefail\n" ] [ "" ] (
-      builtins.readFile ../../../bin/peripheral-battery/peripheral-battery.sh
+      builtins.readFile "${binPath}/peripheral-battery/peripheral-battery.sh"
     );
   };
 

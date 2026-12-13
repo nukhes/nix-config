@@ -35,12 +35,12 @@ let
 
   inputLeapTray = pkgs.writeShellApplication {
     name = "input-leap-tray";
-    runtimeInputs = with pkgs; [
-      coreutils
-      jq
-      systemd
-      tailscale
-      yad
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.jq
+      pkgs.systemd
+      pkgs.tailscale
+      pkgs.yad
     ];
     text = ''
       SELF="$0"

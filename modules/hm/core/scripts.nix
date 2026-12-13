@@ -1,4 +1,9 @@
-{ lib, pkgs, ... }:
+{
+  lib,
+  pkgs,
+  binPath,
+  ...
+}:
 
 let
   mkScript =
@@ -11,27 +16,25 @@ let
     };
 in
 {
-  home.packages =
-    with pkgs;
-    [
-      (mkScript "kebabify" ../../../bin/scripts/kebabify.sh [
-        coreutils
-        findutils
-        gnused
-        libiconv
-      ])
-      (mkScript "normalize-pdfs" ../../../bin/scripts/normalize-pdfs.sh [
-        coreutils
-        findutils
-        qpdf
-      ])
+  home.packages = [
+    (mkScript "kebabify" "${binPath}/scripts/kebabify.sh" [
+      pkgs.coreutils
+      pkgs.findutils
+      pkgs.gnused
+      pkgs.libiconv
+    ])
+    (mkScript "normalize-pdfs" "${binPath}/scripts/normalize-pdfs.sh" [
+      pkgs.coreutils
+      pkgs.findutils
+      pkgs.qpdf
+    ])
+  ]
+  ++ lib.optional pkgs.stdenv.hostPlatform.isLinux (
+    mkScript "mount_kindle" "${binPath}/scripts/mount-kindle.sh" [
+      pkgs.coreutils
+      pkgs.sshfs
+      pkgs.util-linux
+      pkgs.xdg-utils
     ]
-    ++ lib.optional pkgs.stdenv.hostPlatform.isLinux (
-      mkScript "mount_kindle" ../../../bin/scripts/mount-kindle.sh [
-        coreutils
-        sshfs
-        util-linux
-        xdg-utils
-      ]
-    );
+  );
 }
