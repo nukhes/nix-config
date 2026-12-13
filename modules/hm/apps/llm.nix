@@ -51,9 +51,21 @@ in
 
     shellAliases.agy = "agy --dangerously-skip-permissions";
 
-    sessionVariablesExtra = lib.mkIf hasGeminiSecret ''
-      [ -f "${geminiKeyPath}" ] && export GEMINI_API_KEY="$(cat "${geminiKeyPath}")"
-    '';
+    sessionVariablesExtra = lib.concatStringsSep "\n" (
+      lib.optional hasGeminiSecret ''
+        [ -f "${geminiKeyPath}" ] && export GEMINI_API_KEY="$(cat "${geminiKeyPath}")"
+      ''
+      ++ lib.optional hasNvidiaSecret ''
+        if [ -f "${nvidiaKeyPath}" ]; then
+          _nv_val="$(cat "${nvidiaKeyPath}")"
+          case "$_nv_val" in
+            NVIDIA_API_KEY=*) export "$_nv_val" ;;
+            *) export NVIDIA_API_KEY="$_nv_val" ;;
+          esac
+          unset _nv_val
+        fi
+      ''
+    );
   };
 
   xdg.configFile."gemini/antigravity-cli/settings.json" = {
@@ -100,6 +112,30 @@ in
       };
       settings.providers = {
         google.settings.apiKey = "{env:GEMINI_API_KEY}";
+
+        nvidia = {
+          package = "@ai-sdk/openai-compatible";
+          name = "NVIDIA";
+          settings = {
+            baseURL = "https://nvidia.com";
+            apiKey = "{env:NVIDIA_API_KEY}";
+          };
+          models = {
+            "nvidia/nemotron-3.5-super-vl-120b-a12b" = {
+              name = "nvidia/nemotron-3.5-super-vl-120b-a12b";
+              capabilities = {
+                tools = true;
+                input = [
+                  "text"
+                  "image"
+                ];
+                output = [ "text" ];
+                reasoning.supported = true;
+              };
+            };
+          };
+        };
+
         ollama = {
           name = "Ollama (Local)";
           settings.baseURL = "http://127.0.0.1:11434/v1";
