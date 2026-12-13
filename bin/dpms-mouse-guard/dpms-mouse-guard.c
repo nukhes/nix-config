@@ -1,4 +1,4 @@
-/* Minimal X11 daemon: disable slave pointers while DPMS/ScreenSaver is active. */
+/* X11 daemon to disable slave pointers while DPMS is active */
 #define _POSIX_C_SOURCE 200809L
 
 #include <errno.h>
@@ -6,186 +6,48 @@
 #include <signal.h>
 #include <stdbool.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <X11/extensions/XInput2.h>
 #include <X11/extensions/dpms.h>
-#include <X11/extensions/scrnsaver.h>
-
-#define MAX_DEVS 64
-
-struct saved_dev {
-	int id;
-	char name[128];
-};
 
 static volatile sig_atomic_t running = 1;
 
 static void
-on_signal(int sig)
+stop(int s)
 {
-	(void)sig;
+	(void)s;
 	running = 0;
 }
 
-static int
-x11_error_handler(Display *dpy, XErrorEvent *ev)
-{
-	(void)dpy;
-	(void)ev;
-	return 0;
-}
-
 static void
-state_file_path(char *buf, size_t sz)
+sync_pointers(Display *dpy, Atom prop, bool enable)
 {
-	const char *xdg = getenv("XDG_RUNTIME_DIR");
-	if (xdg && *xdg)
-		snprintf(buf, sz, "%s/dpms-mouse-guard.state", xdg);
-	else
-		snprintf(buf, sz, "/tmp/dpms-mouse-guard-%lu.state", (unsigned long)getuid());
-}
-
-static void
-save_state(const char *path, const struct saved_dev *devs, size_t count)
-{
-	if (count == 0) {
-		unlink(path);
-		return;
-	}
-	char tmp[300];
-	snprintf(tmp, sizeof(tmp), "%s.tmp.%ld", path, (long)getpid());
-	FILE *fp = fopen(tmp, "w");
-	if (!fp)
-		return;
-	for (size_t i = 0; i < count; i++)
-		fprintf(fp, "%d\t%s\n", devs[i].id, devs[i].name);
-	fclose(fp);
-	rename(tmp, path);
-}
-
-static size_t
-load_state(const char *path, struct saved_dev *devs, size_t max_devs)
-{
-	FILE *fp = fopen(path, "r");
-	if (!fp)
-		return 0;
-	size_t count = 0;
-	char line[256];
-	while (count < max_devs && fgets(line, sizeof(line), fp)) {
-		char *tab = strchr(line, '\t');
-		if (!tab)
-			continue;
-		*tab = '\0';
-		char *name = tab + 1;
-		size_t n = strlen(name);
-		while (n > 0 && (name[n - 1] == '\n' || name[n - 1] == '\r'))
-			name[--n] = '\0';
-		devs[count].id = atoi(line);
-		snprintf(devs[count].name, sizeof(devs[count].name), "%s", name);
-		count++;
-	}
-	fclose(fp);
-	return count;
-}
-
-static void
-set_dev_enabled(Display *dpy, Atom prop, int dev_id, bool enabled)
-{
-	unsigned char val = enabled ? 1 : 0;
-	XIChangeProperty(dpy, dev_id, prop, XA_INTEGER, 8, XIPropModeReplace, &val, 1);
-}
-
-static bool
-is_ignored_pointer(const char *name)
-{
-	return strstr(name, "XTEST") != NULL || strstr(name, "Virtual core") != NULL;
-}
-
-static void
-disable_pointers(Display *dpy, Atom prop, struct saved_dev *devs, size_t *count, const char *state_path)
-{
-	int ndevs = 0;
-	XIDeviceInfo *info = XIQueryDevice(dpy, XIAllDevices, &ndevs);
+	int n = 0;
+	XIDeviceInfo *info = XIQueryDevice(dpy, XIAllDevices, &n);
 	if (!info)
 		return;
 
 	bool changed = false;
-	for (int i = 0; i < ndevs && *count < MAX_DEVS; i++) {
-		if (info[i].use != XISlavePointer || !info[i].enabled)
+	unsigned char val = enable ? 1 : 0;
+
+	for (int i = 0; i < n; i++) {
+		if ((info[i].use != XISlavePointer && info[i].use != XIFloatingSlave) || !info[i].name)
 			continue;
-		if (!info[i].name || is_ignored_pointer(info[i].name))
+		if (strstr(info[i].name, "XTEST") || strstr(info[i].name, "Virtual core"))
 			continue;
-		bool already = false;
-		for (size_t j = 0; j < *count; j++) {
-			if (devs[j].id == info[i].deviceid) {
-				already = true;
-				break;
-			}
+		if ((bool)info[i].enabled != enable) {
+			XIChangeProperty(dpy, info[i].deviceid, prop, XA_INTEGER, 8,
+			                 XIPropModeReplace, &val, 1);
+			changed = true;
 		}
-		if (already)
-			continue;
-		set_dev_enabled(dpy, prop, info[i].deviceid, false);
-		devs[*count].id = info[i].deviceid;
-		snprintf(devs[*count].name, sizeof(devs[*count].name), "%s", info[i].name);
-		(*count)++;
-		changed = true;
 	}
 	XIFreeDeviceInfo(info);
 
-	if (changed) {
-		XSync(dpy, False);
-		save_state(state_path, devs, *count);
-	}
-}
-
-static void
-restore_pointers(Display *dpy, Atom prop, struct saved_dev *devs, size_t *count, const char *state_path)
-{
-	if (*count == 0)
-		return;
-
-	int ndevs = 0;
-	XIDeviceInfo *info = XIQueryDevice(dpy, XIAllDevices, &ndevs);
-	if (info) {
-		for (size_t i = 0; i < *count; i++) {
-			for (int j = 0; j < ndevs; j++) {
-				if (info[j].deviceid != devs[i].id)
-					continue;
-				if (!info[j].enabled && info[j].name &&
-				    strcmp(info[j].name, devs[i].name) == 0 &&
-				    (info[j].use == XISlavePointer || info[j].use == XIFloatingSlave)) {
-					set_dev_enabled(dpy, prop, info[j].deviceid, true);
-				}
-				break;
-			}
-		}
-		XIFreeDeviceInfo(info);
-		XSync(dpy, False);
-	}
-
-	*count = 0;
-	save_state(state_path, devs, 0);
-}
-
-static bool
-is_display_asleep(Display *dpy, Window root, bool has_dpms, bool has_xss, XScreenSaverInfo *ss)
-{
-	if (has_dpms) {
-		CARD16 level = DPMSModeOn;
-		BOOL state = False;
-		if (DPMSInfo(dpy, &level, &state) && state && level != DPMSModeOn)
-			return true;
-	}
-	if (has_xss && ss) {
-		if (XScreenSaverQueryInfo(dpy, root, ss) && ss->state == ScreenSaverOn)
-			return true;
-	}
-	return false;
+	if (changed)
+		XFlush(dpy);
 }
 
 int
@@ -194,58 +56,49 @@ main(void)
 	struct sigaction sa;
 	memset(&sa, 0, sizeof(sa));
 	sigemptyset(&sa.sa_mask);
-	sa.sa_handler = on_signal;
+	sa.sa_handler = stop;
 	sigaction(SIGINT, &sa, NULL);
 	sigaction(SIGTERM, &sa, NULL);
 
-	XSetErrorHandler(x11_error_handler);
-
 	Display *dpy = XOpenDisplay(NULL);
 	if (!dpy) {
-		fprintf(stderr, "dpms-mouse-guard: cannot open X11 display\n");
+		fprintf(stderr, "dpms-mouse-guard: cannot open display\n");
+		return 1;
+	}
+
+	int ev, err, op;
+	if (!DPMSQueryExtension(dpy, &ev, &err) ||
+	    !XQueryExtension(dpy, "XInputExtension", &op, &ev, &err)) {
+		fprintf(stderr, "dpms-mouse-guard: missing DPMS or XInput2\n");
+		XCloseDisplay(dpy);
 		return 1;
 	}
 
 	Window root = DefaultRootWindow(dpy);
 	Atom prop = XInternAtom(dpy, "Device Enabled", False);
 
-	int ev_base = 0, err_base = 0;
-	bool has_dpms = DPMSQueryExtension(dpy, &ev_base, &err_base) != 0;
-	bool has_xss = XScreenSaverQueryExtension(dpy, &ev_base, &err_base) != 0;
-	XScreenSaverInfo *ss = has_xss ? XScreenSaverAllocInfo() : NULL;
-	if (has_xss)
-		XScreenSaverSelectInput(dpy, root, ScreenSaverNotifyMask);
+	unsigned char mask[XIMaskLen(XI_HierarchyChanged)] = {0};
+	XISetMask(mask, XI_HierarchyChanged);
+	XIEventMask em = { .deviceid = XIAllDevices, .mask_len = sizeof(mask), .mask = mask };
+	XISelectEvents(dpy, root, &em, 1);
 
-	char state_path[256];
-	state_file_path(state_path, sizeof(state_path));
-
-	struct saved_dev devs[MAX_DEVS];
-	size_t count = load_state(state_path, devs, MAX_DEVS);
-
-	struct pollfd pfd;
-	pfd.fd = ConnectionNumber(dpy);
-	pfd.events = POLLIN;
+	struct pollfd pfd = { .fd = ConnectionNumber(dpy), .events = POLLIN };
 
 	while (running) {
-		if (is_display_asleep(dpy, root, has_dpms, has_xss, ss))
-			disable_pointers(dpy, prop, devs, &count, state_path);
-		else if (count > 0)
-			restore_pointers(dpy, prop, devs, &count, state_path);
+		CARD16 lvl = DPMSModeOn;
+		BOOL st = False;
+		bool asleep = DPMSInfo(dpy, &lvl, &st) && st && lvl != DPMSModeOn;
+		sync_pointers(dpy, prop, !asleep);
 
 		while (XPending(dpy) > 0) {
-			XEvent ev;
-			XNextEvent(dpy, &ev);
+			XEvent xev;
+			XNextEvent(dpy, &xev);
 		}
-
-		/* Event-driven for ScreenSaverNotify; 1s fallback catches manual `xset dpms force off`. */
-		int rc = poll(&pfd, 1, 1000);
-		if (rc < 0 && errno != EINTR)
+		if (poll(&pfd, 1, 1000) < 0 && errno != EINTR)
 			break;
 	}
 
-	restore_pointers(dpy, prop, devs, &count, state_path);
-	if (ss)
-		XFree(ss);
+	sync_pointers(dpy, prop, true);
 	XCloseDisplay(dpy);
 	return 0;
 }
