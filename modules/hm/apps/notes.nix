@@ -12,31 +12,31 @@ let
   calibreConfigDir = "${config.xdg.configHome}/calibre";
   calibreLibraryDir = "${config.xdg.dataHome}/calibre/library";
 
+  calibreToolbar = [
+    "Add Books"
+    "Edit Metadata"
+    "Convert Books"
+    "View"
+    "Remove Books"
+    "Preferences"
+    "Location Manager"
+    "AI Vision Metadata"
+  ];
+  calibreVisibility = {
+    tag_browser = false;
+    book_details = false;
+    book_list = true;
+    cover_browser = false;
+    quick_view = false;
+  };
+
   calibreDesired = pkgs.writeText "calibre-desired.json" (
     builtins.toJSON {
       "global.py.json".library_path = calibreLibraryDir;
       "dynamic.pickle.json".welcome_wizard_was_run = true;
       "gui.json" = {
-        action-layout-toolbar = [
-          "Add Books"
-          "Edit Metadata"
-          "Convert Books"
-          "View"
-          "Remove Books"
-          "Preferences"
-          "Location Manager"
-          "AI Vision Metadata"
-        ];
-        action-layout-toolbar-device = [
-          "Add Books"
-          "Edit Metadata"
-          "Convert Books"
-          "View"
-          "Remove Books"
-          "Preferences"
-          "Location Manager"
-          "AI Vision Metadata"
-        ];
+        action-layout-toolbar = calibreToolbar;
+        action-layout-toolbar-device = calibreToolbar;
         action-layout-toolbar-child = [ ];
         action-layout-menubar = [ ];
         action-layout-menubar-device = [ ];
@@ -45,20 +45,8 @@ let
         show_vl_tabs = false;
         main_window_central_widget_state = {
           layout = "wide";
-          wide_visibility = {
-            tag_browser = false;
-            book_details = false;
-            book_list = true;
-            cover_browser = false;
-            quick_view = false;
-          };
-          narrow_visibility = {
-            tag_browser = false;
-            book_details = false;
-            book_list = true;
-            cover_browser = false;
-            quick_view = false;
-          };
+          wide_visibility = calibreVisibility;
+          narrow_visibility = calibreVisibility;
         };
       };
       "gui.py.json" = {
@@ -70,59 +58,35 @@ let
     }
   );
 
-  configureCalibre = pkgs.writers.writePython3 "configure-calibre" { flakeIgnore = [ "E501" ]; } ''
-    import json
-    import os
-    import subprocess
-    import sys
-    import tempfile
+  configureCalibre = pkgs.writeShellApplication {
+    name = "configure-calibre";
+    runtimeInputs = with pkgs; [
+      coreutils
+      jq
+    ];
+    text = ''
+      cfg_dir="${calibreConfigDir}" lib_dir="${calibreLibraryDir}"
+      mkdir -p "$cfg_dir" "$lib_dir"
+      if [ ! -e "$lib_dir/metadata.db" ]; then
+        CALIBRE_CONFIG_DIRECTORY="$cfg_dir" "${calibrePkg}/bin/calibredb" --with-library "$lib_dir" list >/dev/null
+      fi
 
-    cfg_dir, lib_dir, calibredb, desired_path = sys.argv[1:5]
-
-
-    def deep_merge(base, overrides):
-        merged = dict(base)
-        for k, v in overrides.items():
-            if isinstance(v, dict) and isinstance(merged.get(k), dict):
-                merged[k] = deep_merge(merged[k], v)
-            else:
-                merged[k] = v
-        return merged
-
-
-    os.makedirs(cfg_dir, exist_ok=True)
-    os.makedirs(lib_dir, exist_ok=True)
-    if not os.path.exists(os.path.join(lib_dir, "metadata.db")):
-        env = dict(os.environ, CALIBRE_CONFIG_DIRECTORY=cfg_dir)
-        subprocess.run([calibredb, "--with-library", lib_dir, "list"], env=env, stdout=subprocess.DEVNULL, check=True)
-
-    with open(desired_path, encoding="utf-8") as fh:
-        desired = json.load(fh)
-
-    for fname, overrides in desired.items():
-        path = os.path.join(cfg_dir, fname)
-        current = {}
-        if os.path.exists(path):
-            try:
-                with open(path, encoding="utf-8") as fh:
-                    loaded = json.load(fh)
-                    if isinstance(loaded, dict):
-                        current = loaded
-            except (OSError, ValueError):
-                pass
-        updated = deep_merge(current, overrides)
-        if os.path.islink(path) or not os.path.exists(path) or updated != current:
-            fd, tmp = tempfile.mkstemp(prefix=".calibre-", suffix=".tmp", dir=cfg_dir)
-            try:
-                with os.fdopen(fd, "w", encoding="utf-8") as fh:
-                    json.dump(updated, fh, indent=2, ensure_ascii=False)
-                    fh.write("\n")
-                os.chmod(tmp, 0o644)
-                os.replace(tmp, path)
-            except BaseException:
-                os.unlink(tmp)
-                raise
-  '';
+      while IFS= read -r fname; do
+        path="$cfg_dir/$fname"
+        cur="{}"
+        if [ -f "$path" ] && jq -e 'type == "object"' "$path" >/dev/null 2>&1; then
+          cur="$(cat "$path")"
+        fi
+        updated="$(jq -n --argjson cur "$cur" --slurpfile d "${calibreDesired}" --arg f "$fname" '$cur * $d[0][$f]')"
+        if [ -L "$path" ] || [ ! -f "$path" ] || ! jq -ne --argjson a "$cur" --argjson b "$updated" '$a == $b' >/dev/null; then
+          tmp="$(mktemp "$cfg_dir/.calibre-XXXXXX.tmp")"
+          printf '%s\n' "$updated" > "$tmp"
+          chmod 0644 "$tmp"
+          mv -f "$tmp" "$path"
+        fi
+      done < <(jq -r 'keys[]' "${calibreDesired}")
+    '';
+  };
 
   xtctoolSrc = "https://github.com/chazeon/xtctool/archive/d7bff34ff835889e158ca8ff2253de06a3e825cf.tar.gz";
   wheelLibs = lib.makeLibraryPath [
@@ -209,29 +173,21 @@ let
 
   pdfToXtc = pkgs.writeShellApplication {
     name = "pdf-to-xtc";
-    runtimeInputs = [
-      pkgs.coreutils
-      pkgs.findutils
-      pkgs.qpdf
-      pkgs.uv
+    runtimeInputs = with pkgs; [
+      coreutils
+      findutils
+      qpdf
+      uv
     ];
     text = ''
-      usage() {
-        printf 'Usage: pdf-to-xtc <PDF_DIR> [OUT_DIR]\n'
-      }
-
-      case "''${1:-}" in
-        -h | --help) usage; exit 0 ;;
-      esac
-
+      case "''${1:-}" in -h|--help) printf 'Usage: pdf-to-xtc <PDF_DIR> [OUT_DIR]\n'; exit 0 ;; esac
       if [ "$#" -lt 1 ] || [ "$#" -gt 2 ] || [ ! -d "$1" ]; then
-        usage >&2
+        printf 'Usage: pdf-to-xtc <PDF_DIR> [OUT_DIR]\n' >&2
         exit 1
       fi
 
       src="''${1%/}"; src="''${src:-/}"
       out="''${2:-$src/xtc-out}"
-
       mapfile -d "" pdfs < <(find "$src" -maxdepth 1 -type f -iname '*.pdf' -print0 | sort -z)
       if [ "''${#pdfs[@]}" -eq 0 ]; then
         printf 'pdf-to-xtc: no PDFs found in %s\n' "$src" >&2
@@ -244,25 +200,15 @@ let
       trap 'exit 130' INT TERM
 
       export UV_CACHE_DIR="''${XDG_CACHE_HOME:-$HOME/.cache}/xtctool-uv"
-      export UV_PYTHON="${pkgs.python3}/bin/python3"
-      export UV_PYTHON_DOWNLOADS=never
-      export UV_NO_CONFIG=1
-      export PYTHONWARNINGS=ignore
+      export UV_PYTHON="${pkgs.python3}/bin/python3" UV_PYTHON_DOWNLOADS=never UV_NO_CONFIG=1 PYTHONWARNINGS=ignore
       export PYTHONPATH="${siteCustomize}''${PYTHONPATH:+:$PYTHONPATH}"
-      ${lib.optionalString isLinux ''
-        export LD_LIBRARY_PATH="${wheelLibs}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-      ''}
+      ${lib.optionalString isLinux ''export LD_LIBRARY_PATH="${wheelLibs}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"''}
 
-      chunk=50
-      total="''${#pdfs[@]}"
-      n=0
-      failed=0
-
+      chunk=50 total="''${#pdfs[@]}" n=0 failed=0
       for pdf in "''${pdfs[@]}"; do
         n=$((n + 1))
         name="$(basename "$pdf")"
         dest="$out/''${name%.*}.xtch"
-
         ln -sfn "$(realpath "$pdf")" "$work/in.pdf"
         rm -f "$work/out.xtc"
 
@@ -279,16 +225,11 @@ let
         done
 
         printf '[%d/%d] %s (%d pages)\n' "$n" "$total" "$name" "$pages"
-
-        if uvx --quiet \
-          --build-constraints ${buildConstraints} \
+        if uvx --quiet --build-constraints ${buildConstraints} \
           --from "xtctool[markdown] @ ${xtctoolSrc}" \
-          xtctool convert -c ${xtctoolConfig} -o "$work/out.xtc" "''${ranges[@]}" \
-          >/dev/null && [ -s "$work/out.xtc" ]; then
-          magic="$(head -c 3 "$work/out.xtc" || true)"
-          if [ "$magic" = "XTC" ]; then
-            printf 'H' | dd of="$work/out.xtc" bs=1 seek=3 count=1 conv=notrunc status=none
-          fi
+          xtctool convert -c ${xtctoolConfig} -o "$work/out.xtc" "''${ranges[@]}" >/dev/null && [ -s "$work/out.xtc" ]; then
+          [ "$(head -c 3 "$work/out.xtc" || true)" = "XTC" ] \
+            && printf 'H' | dd of="$work/out.xtc" bs=1 seek=3 count=1 conv=notrunc status=none
           mv -f "$work/out.xtc" "$dest"
           printf '  -> %s\n' "$dest"
         else
@@ -296,7 +237,6 @@ let
           printf '  FAILED\n' >&2
         fi
       done
-
       [ "$failed" -eq 0 ]
     '';
   };
@@ -304,17 +244,12 @@ in
 {
   programs.obsidian.enable = true;
 
-  home.packages = [ pdfToXtc ] ++ lib.optionals isLinux [ calibrePkg ];
+  home.packages = [ pdfToXtc ] ++ lib.optional isLinux calibrePkg;
 
   home.activation.configureCalibre = lib.mkIf isLinux (
     lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      if ! ${pkgs.procps}/bin/pgrep -f "calibre" >/dev/null 2>&1; then
-        run mkdir -p ${lib.escapeShellArg calibreConfigDir}
-        run ${configureCalibre} \
-          ${lib.escapeShellArg calibreConfigDir} \
-          ${lib.escapeShellArg calibreLibraryDir} \
-          ${lib.escapeShellArg "${calibrePkg}/bin/calibredb"} \
-          ${lib.escapeShellArg calibreDesired}
+      if ! ${pkgs.procps}/bin/pgrep -x calibre >/dev/null 2>&1; then
+        run ${lib.getExe configureCalibre}
       fi
     ''
   );

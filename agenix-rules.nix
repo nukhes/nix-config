@@ -28,6 +28,7 @@ let
 in
 (mkSecrets allHosts [
   "netrc"
+  "nvidia/nv-api"
 
   "google/common/rclone"
   "google/common/vdirsyncer"

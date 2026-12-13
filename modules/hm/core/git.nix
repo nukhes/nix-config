@@ -1,8 +1,12 @@
-{ pkgs, config, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   inherit (config.my) user;
-  nixConfigDir = "${config.home.homeDirectory}/${user.configDirName}";
 in
 {
   home.shellAliases = {
@@ -32,22 +36,24 @@ in
       enable = true;
       lfs.enable = true;
       settings = {
-        user.name = user.fullName;
-        user.email = user.gitEmail;
+        user = {
+          name = user.fullName;
+          email = user.gitEmail;
+          signingkey = "~/.ssh/id_ed25519.pub";
+        };
         init.defaultBranch = "main";
         pull.rebase = false;
         rebase.autoStash = true;
         gpg.format = "ssh";
-        user.signingkey = "~/.ssh/id_ed25519.pub";
         commit.gpgsign = true;
         credential = {
-          helper = "${pkgs.git-credential-manager}/bin/git-credential-manager";
-          credentialStore = "secretservice";
+          helper = lib.getExe pkgs.git-credential-manager;
+          credentialStore = if pkgs.stdenv.hostPlatform.isDarwin then "keychain" else "secretservice";
         };
       };
       includes = [
         {
-          condition = "gitdir:${nixConfigDir}/";
+          condition = "gitdir:${config.home.sessionVariables.NIX_CONFIG_DIR}/";
           contents.core.hooksPath = ".githooks";
         }
       ];

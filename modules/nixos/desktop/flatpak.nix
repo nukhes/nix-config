@@ -19,12 +19,10 @@ _:
       enable = true;
       onCalendar = "weekly";
     };
-    overrides = {
-      "com.usebottles.bottles".Context.filesystems = [
-        "xdg-data/applications:create"
-        "xdg-data/games"
-        "~/.config:ro"
-      ];
-    };
+    overrides."com.usebottles.bottles".Context.filesystems = [
+      "xdg-data/applications:create"
+      "xdg-data/games"
+      "~/.config:ro"
+    ];
   };
 }

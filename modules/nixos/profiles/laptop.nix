@@ -2,51 +2,62 @@
 
 let
   eduroamSecret = ../../../secrets/wifi/eduroam.age;
-  hasEduroam = builtins.pathExists eduroamSecret;
+  mkDefaults = lib.mapAttrs (_: lib.mkDefault);
 in
 {
-  networking.wifi.enable = true;
+  my.hardware.wifi.enable = true;
 
-  age.secrets.eduroam = lib.mkIf hasEduroam {
+  boot = {
+    kernelParams = [
+      "mem_sleep_default=deep"
+      "quiet"
+      "loglevel=3"
+      "rd.systemd.show_status=false"
+      "rd.udev.log_level=3"
+      "udev.log_priority=3"
+      "vt.global_cursor_default=0"
+    ];
+    consoleLogLevel = lib.mkDefault 3;
+  };
+
+  age.secrets.eduroam = lib.mkIf (builtins.pathExists eduroamSecret) {
     file = eduroamSecret;
     path = "/etc/NetworkManager/system-connections/eduroam.nmconnection";
     mode = "0600";
-    owner = "root";
-    group = "root";
     symlink = false;
   };
 
   powerManagement.enable = true;
 
   services = {
-    logind.settings.Login = {
-      HandleLidSwitch = lib.mkDefault "suspend";
-      HandleLidSwitchExternalPower = lib.mkDefault "lock";
+    logind.settings.Login = mkDefaults {
+      HandleLidSwitch = "suspend";
+      HandleLidSwitchExternalPower = "lock";
     };
 
-    journald.settings.Journal = {
-      Storage = lib.mkDefault "volatile";
-      RuntimeMaxUse = lib.mkDefault "16M";
-      RuntimeMaxFileSize = lib.mkDefault "2M";
-      MaxLevelStore = lib.mkDefault "warning";
-      MaxLevelSyslog = lib.mkDefault "warning";
-      MaxLevelKMsg = lib.mkDefault "err";
-      MaxLevelConsole = lib.mkDefault "err";
-      MaxLevelWall = lib.mkDefault "crit";
-      Compress = lib.mkDefault "no";
-      ForwardToSyslog = lib.mkDefault "no";
-      ForwardToKMsg = lib.mkDefault "no";
-      ForwardToConsole = lib.mkDefault "no";
-      ForwardToWall = lib.mkDefault "no";
+    journald.settings.Journal = mkDefaults {
+      Storage = "volatile";
+      RuntimeMaxUse = "16M";
+      RuntimeMaxFileSize = "2M";
+      MaxLevelStore = "warning";
+      MaxLevelSyslog = "warning";
+      MaxLevelKMsg = "err";
+      MaxLevelConsole = "err";
+      MaxLevelWall = "crit";
+      Compress = "no";
+      ForwardToSyslog = "no";
+      ForwardToKMsg = "no";
+      ForwardToConsole = "no";
+      ForwardToWall = "no";
     };
 
     tlp = {
       enable = lib.mkDefault true;
-      settings = {
-        CPU_SCALING_GOVERNOR_ON_AC = lib.mkDefault "performance";
-        CPU_SCALING_GOVERNOR_ON_BAT = lib.mkDefault "powersave";
-        CPU_ENERGY_PERF_POLICY_ON_AC = lib.mkDefault "performance";
-        CPU_ENERGY_PERF_POLICY_ON_BAT = lib.mkDefault "power";
+      settings = mkDefaults {
+        CPU_SCALING_GOVERNOR_ON_AC = "performance";
+        CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
+        CPU_ENERGY_PERF_POLICY_ON_AC = "performance";
+        CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
       };
     };
   };

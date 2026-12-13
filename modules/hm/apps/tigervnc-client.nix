@@ -1,11 +1,7 @@
-{
-  config,
-  pkgs,
-  ...
-}:
+{ config, pkgs, ... }:
 
 let
-  x99Ip = config.my.network.hosts.x99.tailscaleIp;
+  x99Ip = config.my.network.hosts.x99.tailscaleIp or "";
   userName = config.my.user.name;
 
   x99VncClient = pkgs.writeShellApplication {
@@ -23,26 +19,11 @@ let
       QUALITY="''${1:-fast}"
 
       case "$QUALITY" in
-        fast)
-          COMPRESS="6"
-          JPEG="5"
-          ;;
-        high)
-          COMPRESS="2"
-          JPEG="8"
-          ;;
-        lan)
-          COMPRESS="1"
-          JPEG="9"
-          ;;
-        -h|--help)
-          printf 'Uso: x99-vnc [fast|high|lan]\n'
-          exit 0
-          ;;
-        *)
-          printf 'Qualidade desconhecida: %s (use fast|high|lan)\n' "$QUALITY" >&2
-          exit 1
-          ;;
+        fast) COMPRESS=6 JPEG=5 ;;
+        high) COMPRESS=2 JPEG=8 ;;
+        lan)  COMPRESS=1 JPEG=9 ;;
+        -h|--help) printf 'Uso: x99-vnc [fast|high|lan]\n'; exit 0 ;;
+        *) printf 'Qualidade desconhecida: %s (use fast|high|lan)\n' "$QUALITY" >&2; exit 1 ;;
       esac
 
       if ! ping -c 1 -W 2 "$HOST" >/dev/null 2>&1; then
@@ -50,14 +31,11 @@ let
         exit 1
       fi
 
-      cleaned=0
       cleanup() {
-        [ "$cleaned" -eq 0 ] || return 0
-        cleaned=1
+        trap - EXIT
         ssh -o ConnectTimeout=3 -o BatchMode=yes "$USER_SSH@$HOST" \
           'x99-res-restore 2>/dev/null || true' >/dev/null 2>&1 || true
       }
-
       trap cleanup EXIT
       trap 'exit 130' INT TERM
 
@@ -74,18 +52,10 @@ let
       done
 
       vncviewer \
-        -FullScreen=1 \
-        -FullScreenAllMonitors=0 \
-        -DotWhenNoCursor=1 \
-        -AutoSelect=0 \
-        -PreferredEncoding=Tight \
-        -CompressLevel="$COMPRESS" \
-        -QualityLevel="$JPEG" \
-        -FullColor=1 \
-        -Shared=1 \
-        -ReconnectOnError=off \
-        "''${PASSWD_ARGS[@]}" \
-        "$HOST:$PORT"
+        -FullScreen=1 -FullScreenAllMonitors=0 -DotWhenNoCursor=1 -AutoSelect=0 \
+        -PreferredEncoding=Tight -CompressLevel="$COMPRESS" -QualityLevel="$JPEG" \
+        -FullColor=1 -Shared=1 -ReconnectOnError=off \
+        "''${PASSWD_ARGS[@]}" "$HOST:$PORT"
     '';
   };
 in

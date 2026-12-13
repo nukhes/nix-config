@@ -1,5 +1,4 @@
 {
-  config,
   lib,
   osConfig ? null,
   ...
@@ -14,10 +13,12 @@ in
     enable = true;
     backend = "glx";
     vSync = true;
-
     shadow = true;
     shadowOpacity = 0.45;
-
+    shadowOffsets = [
+      (-22)
+      (-22)
+    ];
     fade = true;
     fadeDelta = 5;
     fadeSteps = [
@@ -27,8 +28,6 @@ in
 
     settings = {
       shadow-radius = 24;
-      shadow-offset-x = -22;
-      shadow-offset-y = -22;
       shadow-exclude = [
         "window_type = 'menu'"
         "window_type = 'dropdown_menu'"
@@ -39,7 +38,6 @@ in
         "class_g = 'dmenu'"
         "_GTK_FRAME_EXTENTS@"
       ];
-
       corner-radius = 12;
       rounded-corners-exclude = [
         "window_type = 'dock'"
@@ -47,20 +45,18 @@ in
         "class_g = 'dwm'"
         "class_g = 'dmenu'"
       ];
-
       detect-client-opacity = true;
       detect-transient = true;
       detect-client-leader = true;
       mark-wmwin-focused = true;
       mark-ovredir-focused = true;
-
       use-damage = true;
       unredir-if-possible = true;
       xrender-sync-fence = hasNvidia;
     };
   };
 
-  systemd.user.services.picom = lib.mkIf config.services.picom.enable {
+  systemd.user.services.picom = {
     Unit = {
       StartLimitIntervalSec = 30;
       StartLimitBurst = 3;

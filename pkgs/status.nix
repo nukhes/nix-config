@@ -6,14 +6,14 @@
 }:
 
 stdenv.mkDerivation {
-  pname = "dwm-status";
+  pname = "status";
   version = "1.0";
 
   src = lib.fileset.toSource {
-    root = ../bin/dwm-status;
+    root = ../bin/status;
     fileset = lib.fileset.unions [
-      ../bin/dwm-status/Makefile
-      ../bin/dwm-status/dwm-status.c
+      ../bin/status/Makefile
+      ../bin/status/status.c
     ];
   };
 
@@ -24,14 +24,13 @@ stdenv.mkDerivation {
   preBuild = ''
     makeFlagsArray+=(
       "PREFIX=$out"
-      "CC=$CC"
       'CPPFLAGS=-DWPCTL_BIN="\"${wireplumber}/bin/wpctl\""'
     )
   '';
 
   meta = {
-    description = "Minimal suckless X11 status bar daemon for dwm";
+    description = "x11 status";
     platforms = lib.platforms.linux;
-    mainProgram = "dwm-status";
+    mainProgram = "status";
   };
 }

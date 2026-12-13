@@ -9,8 +9,6 @@ in
     group = "staff";
   };
 
-  nix.enable = true;
-
   system = {
     primaryUser = userName;
     stateVersion = 5;
@@ -25,10 +23,7 @@ in
     computerName = "darwin";
   };
 
-  users.users.${userName} = {
-    name = userName;
-    home = "/Users/${userName}";
-  };
+  users.users.${userName}.home = "/Users/${userName}";
 
   homebrew = {
     enable = true;

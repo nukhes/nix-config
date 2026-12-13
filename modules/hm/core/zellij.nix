@@ -5,7 +5,6 @@ _:
     enable = true;
     enableZshIntegration = true;
     attachExistingSession = true;
-    exitShellOnExit = false;
 
     settings = {
       mouse_mode = true;

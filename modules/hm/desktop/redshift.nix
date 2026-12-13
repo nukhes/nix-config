@@ -1,14 +1,9 @@
 { config, ... }:
 
-let
-  inherit (config.my) locale;
-in
 {
   services.redshift = {
     enable = true;
-    provider = "manual";
-    inherit (locale) latitude;
-    inherit (locale) longitude;
+    inherit (config.my.locale) latitude longitude;
     temperature = {
       day = 3700;
       night = 3000;

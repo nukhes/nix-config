@@ -1,36 +1,14 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 {
   imports = [
     ./hardware.nix
     ./kernel.nix
-
-    ../../modules/nixos/core/base.nix
-    ../../modules/nixos/core/nix.nix
-    ../../modules/nixos/core/user.nix
-    ../../modules/nixos/core/tailscale.nix
-    ../../modules/nixos/core/audio.nix
-    ../../modules/nixos/core/bluetooth.nix
-    ../../modules/nixos/core/stylix.nix
-    ../../modules/nixos/core/gnome-keyring.nix
-
-    ../../modules/nixos/desktop/x11-dwm.nix
-    ../../modules/nixos/desktop/thunar.nix
-    ../../modules/nixos/desktop/flatpak.nix
-    ../../modules/nixos/desktop/portal.nix
-    ../../modules/nixos/desktop/syncthing.nix
-    ../../modules/nixos/desktop/zotero-compat.nix
-
     ../../modules/nixos/profiles/laptop.nix
-
-    ../../modules/nixos/hardware/hidraw.nix
     ../../modules/nixos/hardware/input-leap.nix
   ];
 
-  my.inputLeap = {
-    role = "client";
-    serverHost = "x99";
-  };
+  my.inputLeap.role = "client";
 
   networking = {
     hostName = "x200";
@@ -104,8 +82,6 @@
   };
 
   zramSwap = {
-    enable = true;
-    priority = 100;
     algorithm = "lz4";
     memoryPercent = 75;
   };
@@ -113,5 +89,20 @@
   nix.settings = {
     max-jobs = 1;
     cores = 2;
+  };
+
+  home-manager.users.${config.my.user.name} = {
+    my.workstation.enableZed = false;
+    my.pim.rcloneCacheMaxSize = "10G";
+    programs.firefox.profiles.default-profile.settings = {
+      "gfx.webrender.all" = false;
+      "gfx.webrender.software" = true;
+      "gfx.canvas.accelerated" = false;
+      "gfx.canvas.accelerated.cache-size" = 64;
+      "media.hardware-video-decoding.enabled" = false;
+      "media.ffmpeg.vaapi.enabled" = false;
+      "dom.ipc.processCount" = 2;
+      "media.memory_cache_max_size" = 32768;
+    };
   };
 }

@@ -1,8 +1,4 @@
-{
-  config,
-  lib,
-  ...
-}:
+{ config, lib, ... }:
 
 let
   githubTokenSecret = ../../../secrets/github/nukhes/nix-access-tokens.age;
@@ -11,7 +7,6 @@ in
 {
   age.secrets.nix-access-tokens = lib.mkIf hasGithubTokenSecret {
     file = githubTokenSecret;
-    owner = "root";
     group = config.my.user.group;
     mode = "0440";
   };

@@ -1,41 +1,12 @@
-{ pkgs, ... }:
+{ inputs, pkgs, ... }:
 
-let
-  disableProchot = pkgs.writeShellApplication {
-    name = "disable-prochot";
-    runtimeInputs = [ pkgs.msr-tools ];
-    text = ''
-      cur="$(rdmsr -d 0x1FC)"
-      val=$(( cur & ~1 ))
-      wrmsr -a 0x1FC "$val"
-    '';
-  };
-in
 {
   imports = [
+    inputs.nixos-hardware.nixosModules.apple-macbook-air-6
     ./hardware.nix
     ./kernel.nix
-
-    ../../modules/nixos/core/base.nix
-    ../../modules/nixos/core/nix.nix
-    ../../modules/nixos/core/user.nix
-    ../../modules/nixos/core/tailscale.nix
-    ../../modules/nixos/core/audio.nix
-    ../../modules/nixos/core/bluetooth.nix
-    ../../modules/nixos/core/stylix.nix
-    ../../modules/nixos/core/gnome-keyring.nix
-
-    ../../modules/nixos/desktop/x11-dwm.nix
-    ../../modules/nixos/desktop/thunar.nix
-    ../../modules/nixos/desktop/flatpak.nix
-    ../../modules/nixos/desktop/portal.nix
-    ../../modules/nixos/desktop/syncthing.nix
-    ../../modules/nixos/desktop/zotero-compat.nix
-
     ../../modules/nixos/profiles/laptop.nix
-
     ../../modules/nixos/hardware/broadcom-wifi.nix
-    ../../modules/nixos/hardware/hidraw.nix
   ];
 
   networking = {
@@ -69,18 +40,16 @@ in
       "multi-user.target"
       "post-resume.target"
     ];
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = "${disableProchot}/bin/disable-prochot";
-    };
+    path = [ pkgs.msr-tools ];
+    serviceConfig.Type = "oneshot";
+    script = ''
+      set -euo pipefail
+      cur="$(rdmsr -d 0x1FC)"
+      wrmsr -a 0x1FC "$((cur & ~1))"
+    '';
   };
 
-  zramSwap = {
-    enable = true;
-    priority = 100;
-    algorithm = "zstd";
-    memoryPercent = 80;
-  };
+  zramSwap.memoryPercent = 80;
 
   nix.settings = {
     max-jobs = 1;

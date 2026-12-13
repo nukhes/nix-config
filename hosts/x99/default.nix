@@ -1,4 +1,4 @@
-_:
+{ config, ... }:
 
 {
   imports = [
@@ -7,28 +7,12 @@ _:
     ./display.nix
     ./vfio
 
-    ../../modules/nixos/core/base.nix
-    ../../modules/nixos/core/nix.nix
-    ../../modules/nixos/core/user.nix
-    ../../modules/nixos/core/tailscale.nix
-    ../../modules/nixos/core/audio.nix
-    ../../modules/nixos/core/bluetooth.nix
-    ../../modules/nixos/core/stylix.nix
-    ../../modules/nixos/core/gnome-keyring.nix
-
-    ../../modules/nixos/desktop/x11-dwm.nix
     ../../modules/nixos/desktop/keyboard.nix
-    ../../modules/nixos/desktop/thunar.nix
-    ../../modules/nixos/desktop/flatpak.nix
-    ../../modules/nixos/desktop/portal.nix
     ../../modules/nixos/desktop/artcraft.nix
     ../../modules/nixos/desktop/gaming.nix
     ../../modules/nixos/desktop/sunshine.nix
-    ../../modules/nixos/desktop/syncthing.nix
     ../../modules/nixos/desktop/tigervnc.nix
-    ../../modules/nixos/desktop/zotero-compat.nix
 
-    ../../modules/nixos/hardware/hidraw.nix
     ../../modules/nixos/hardware/input-leap.nix
     ../../modules/nixos/hardware/nvidia-maxwell.nix
     ../../modules/nixos/hardware/ollama.nix
@@ -36,12 +20,7 @@ _:
     ../../modules/nixos/hardware/virtualization.nix
   ];
 
-  my.inputLeap = {
-    role = "server";
-    peerName = "x200";
-    peerDirection = "up";
-    oppositeDirection = "down";
-  };
+  my.inputLeap.role = "server";
 
   networking = {
     hostName = "x99";
@@ -74,12 +53,7 @@ _:
 
   hardware.cpu.intel.updateMicrocode = false;
 
-  zramSwap = {
-    enable = true;
-    priority = 100;
-    algorithm = "zstd";
-    memoryPercent = 50;
-  };
+  zramSwap.memoryPercent = 50;
 
   swapDevices = [
     {
@@ -88,4 +62,9 @@ _:
       priority = 10;
     }
   ];
+
+  home-manager.users.${config.my.user.name} = {
+    my.workstation.enableQgis = true;
+    my.pim.rcloneCacheMaxSize = "50G";
+  };
 }

@@ -35,30 +35,21 @@
     };
 
     nix.settings = {
-      substituters = [
-        "https://cache.nixos.org/"
-        "https://nix-community.cachix.org"
-      ];
-
-      trusted-public-keys = [
-        "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
+      extra-substituters = [ "https://nix-community.cachix.org" ];
+      extra-trusted-public-keys = [
         "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
       ];
-
       allow-import-from-derivation = false;
       use-xdg-base-directories = true;
+      auto-optimise-store = lib.mkIf pkgs.stdenv.hostPlatform.isLinux true;
       trusted-users = [
         "root"
         config.my.user.name
       ];
-
       experimental-features = [
         "nix-command"
         "flakes"
       ];
-    }
-    // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-      auto-optimise-store = true;
     };
   };
 }

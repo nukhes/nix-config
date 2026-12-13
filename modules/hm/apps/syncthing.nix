@@ -7,50 +7,42 @@
 
 let
   hostname = if osConfig != null then osConfig.networking.hostName or null else null;
-  hasOsSecrets =
-    hostname != null
-    && (osConfig.age.secrets or { }) ? "syncthing-${hostname}-key"
-    && (osConfig.age.secrets or { }) ? "syncthing-${hostname}-cert";
+  osSecrets = if osConfig != null then osConfig.age.secrets or { } else { };
+  keyName = "syncthing-${hostname}-key";
+  certName = "syncthing-${hostname}-cert";
 
   allDevices = lib.mapAttrs (_: h: { id = h.syncthingId; }) (
     lib.filterAttrs (_: h: h.syncthingId != null) config.my.network.hosts
   );
   remoteDevices = lib.filterAttrs (name: _: name != hostname) allDevices;
-  remoteNames = lib.attrNames remoteDevices;
 
-  simpleVersioning = {
-    type = "simple";
-    params = {
-      keep = "5";
-      cleanoutDays = "30";
-    };
-  };
-in
-lib.mkIf (hasOsSecrets && lib.hasAttr hostname allDevices) {
-  services.syncthing = {
-    enable = true;
-    key = osConfig.age.secrets."syncthing-${hostname}-key".path;
-    cert = osConfig.age.secrets."syncthing-${hostname}-cert".path;
-
-    settings = {
-      devices = remoteDevices;
-      folders = {
-        var = {
-          path = "${config.home.homeDirectory}/var";
-          devices = remoteNames;
-          maxConflicts = 5;
-          fsWatcherDelayS = 120;
-          versioning = simpleVersioning;
-        };
-
-        vault = {
-          path = "${config.xdg.dataHome}/vault";
-          devices = remoteNames;
-          maxConflicts = 5;
-          fsWatcherDelayS = 120;
-          versioning = simpleVersioning;
-        };
+  mkFolder = path: {
+    inherit path;
+    devices = lib.attrNames remoteDevices;
+    maxConflicts = 5;
+    fsWatcherDelayS = 120;
+    versioning = {
+      type = "simple";
+      params = {
+        keep = "5";
+        cleanoutDays = "30";
       };
     };
   };
-}
+in
+lib.mkIf
+  (hostname != null && osSecrets ? ${keyName} && osSecrets ? ${certName} && allDevices ? ${hostname})
+  {
+    services.syncthing = {
+      enable = true;
+      key = osSecrets.${keyName}.path;
+      cert = osSecrets.${certName}.path;
+      settings = {
+        devices = remoteDevices;
+        folders = {
+          var = mkFolder "${config.home.homeDirectory}/var";
+          vault = mkFolder "${config.xdg.dataHome}/vault";
+        };
+      };
+    };
+  }

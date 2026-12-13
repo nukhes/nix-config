@@ -3,9 +3,7 @@
 {
   services.xserver = {
     videoDrivers = [ "nvidia" ];
-    deviceSection = ''
-      Option "ModeValidation" "AllowNonEdidModes"
-    '';
+    deviceSection = ''Option "ModeValidation" "AllowNonEdidModes"'';
   };
 
   hardware = {
@@ -17,9 +15,6 @@
     nvidia = {
       package = config.boot.kernelPackages.nvidiaPackages.legacy_580;
       modesetting.enable = true;
-      powerManagement.enable = false;
-      powerManagement.finegrained = false;
-      nvidiaSettings = true;
       open = false;
     };
   };
@@ -29,9 +24,7 @@
       "pcie_aspm=off"
       "nvidia.NVreg_EnableGpuFirmware=0"
     ];
-    extraModprobeConfig = ''
-      options nvidia NVreg_RegistryDwords="PowerMizerEnable=0x1; PerfLevelSrc=0x2222; PowerMizerLevel=0x1; PowerMizerDefault=0x1; PowerMizerDefaultAC=0x1"
-    '';
+    extraModprobeConfig = ''options nvidia NVreg_RegistryDwords="PowerMizerEnable=0x1; PerfLevelSrc=0x2222; PowerMizerLevel=0x1; PowerMizerDefault=0x1; PowerMizerDefaultAC=0x1"'';
   };
 
   environment = {

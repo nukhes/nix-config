@@ -6,20 +6,17 @@
 }:
 
 let
-  inherit (pkgs.stdenv.hostPlatform) isLinux;
-  inherit (config.home) homeDirectory;
   inherit (config.xdg) configHome dataHome;
   inherit (config.my) user locale;
+  cfg = config.my.pim;
 
   vdirSecret = ../../../secrets/google/common/vdirsyncer.age;
   rcloneSecret = ../../../secrets/google/common/rclone.age;
   bwSecret = ../../../secrets/bitwarden/secrets.age;
-
   hasVdirSecret = builtins.pathExists vdirSecret;
   hasRcloneSecret = builtins.pathExists rcloneSecret;
   hasBwSecret = builtins.pathExists bwSecret;
 
-  # --- Khal / vdirsyncer ---
   vdirCfgDir = "${configHome}/vdirsyncer";
   vdirCfgFile = "${vdirCfgDir}/config";
   vdirTokenFile = "${vdirCfgDir}/google_token.json";
@@ -43,14 +40,12 @@ let
     '';
   };
 
-  # --- rclone Google Drive mounts ---
-  cfg = config.my.pim;
   mkMountService =
     remote:
     let
       mountPoint = "/mnt/rclone/${remote}";
     in
-    {
+    lib.nameValuePair "rclone-mount-${remote}" {
       Unit = {
         Description = "Mount Rclone Remote (${remote})";
         After = [
@@ -61,7 +56,6 @@ let
         ConditionPathExists = "${configHome}/rclone/rclone.conf";
       };
       Service = {
-        Type = "simple";
         ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p ${lib.escapeShellArg mountPoint}";
         ExecStart = lib.concatStringsSep " " [
           "${pkgs.rclone}/bin/rclone mount ${remote}: ${lib.escapeShellArg mountPoint}"
@@ -84,11 +78,6 @@ let
       Install.WantedBy = [ "default.target" ];
     };
 
-  environment.shellAliases = {
-    bkp-acervo = "rclone copy /mnt/kootion512/var/acervo p052_obscure:acervo --progress --transfers=4 --drive-chunk-size=64M";
-  };
-
-  # --- Bitwarden (rbw) ---
   bwSecretPath = config.age.secrets.bitwarden.path;
   rbwPinentry = pkgs.writeShellApplication {
     name = "pinentry-rbw";
@@ -104,17 +93,20 @@ let
               printf 'ERR 83886179 failed to read password\n'
             fi
             ;;
-          BYE*)
-            printf 'OK closing connection\n'
-            exit 0
-            ;;
-          *)
-            printf 'OK\n'
-            ;;
+          BYE*) printf 'OK closing connection\n'; exit 0 ;;
+          *) printf 'OK\n' ;;
         esac
       done
     '';
   };
+
+  mkSecret =
+    file: extra:
+    {
+      inherit file;
+      mode = "0600";
+    }
+    // extra;
 in
 {
   options.my.pim = {
@@ -134,15 +126,20 @@ in
     };
   };
 
-  config = lib.mkIf isLinux {
-    home.packages = with pkgs; [
-      khal
-      vdirsyncer
-      rclone
-      dino
-    ];
+  config = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+    home = {
+      packages = with pkgs; [
+        khal
+        vdirsyncer
+        rclone
+        dino
+      ];
+      shellAliases.bkp-acervo = "rclone copy /mnt/kootion512/var/acervo p052_obscure:acervo --progress --transfers=4 --drive-chunk-size=64M";
+      activation.setupVdirsyncerDir = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
+        run mkdir -p ${lib.escapeShellArg vdirCfgDir} ${lib.escapeShellArg calDir}
+      '';
+    };
 
-    # --- Khal ---
     xdg.configFile."khal/config".text = ''
       [calendars]
 
@@ -161,16 +158,11 @@ in
       longdateformat = %d/%m/%Y
     '';
 
-    home.activation.setupVdirsyncerDir = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
-      run mkdir -p ${lib.escapeShellArg vdirCfgDir} ${lib.escapeShellArg calDir}
-    '';
-
     services.vdirsyncer = lib.mkIf hasVdirSecret {
       enable = true;
       frequency = "*:0/30";
     };
 
-    # --- Bitwarden ---
     programs.rbw = {
       enable = true;
       settings = {
@@ -181,30 +173,13 @@ in
       };
     };
 
-    # --- Secrets (direct path literals) ---
     age.secrets =
-      lib.optionalAttrs hasVdirSecret {
-        vdirsyncer = {
-          file = vdirSecret;
-          path = vdirCfgFile;
-          mode = "0600";
-        };
-      }
+      lib.optionalAttrs hasVdirSecret { vdirsyncer = mkSecret vdirSecret { path = vdirCfgFile; }; }
       // lib.optionalAttrs hasRcloneSecret {
-        rclone = {
-          file = rcloneSecret;
-          path = "${configHome}/rclone/rclone.conf";
-          mode = "0600";
-        };
+        rclone = mkSecret rcloneSecret { path = "${configHome}/rclone/rclone.conf"; };
       }
-      // lib.optionalAttrs hasBwSecret {
-        bitwarden = {
-          file = bwSecret;
-          mode = "0600";
-        };
-      };
+      // lib.optionalAttrs hasBwSecret { bitwarden = mkSecret bwSecret { }; };
 
-    # --- Systemd User Units ---
     systemd.user.services =
       lib.optionalAttrs hasVdirSecret {
         vdirsyncer-init = {
@@ -225,11 +200,9 @@ in
           Install.WantedBy = [ "default.target" ];
         };
 
-        vdirsyncer = {
-          Unit = {
-            After = [ "vdirsyncer-init.service" ];
-            Wants = [ "vdirsyncer-init.service" ];
-          };
+        vdirsyncer.Unit = {
+          After = [ "vdirsyncer-init.service" ];
+          Wants = [ "vdirsyncer-init.service" ];
         };
       }
       // lib.optionalAttrs hasBwSecret {
@@ -247,13 +220,6 @@ in
           Install.WantedBy = [ "default.target" ];
         };
       }
-      // lib.optionalAttrs hasRcloneSecret (
-        builtins.listToAttrs (
-          map (remote: {
-            name = "rclone-mount-${remote}";
-            value = mkMountService remote;
-          }) cfg.rcloneRemotes
-        )
-      );
+      // lib.optionalAttrs hasRcloneSecret (builtins.listToAttrs (map mkMountService cfg.rcloneRemotes));
   };
 }

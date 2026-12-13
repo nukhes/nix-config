@@ -26,10 +26,7 @@ let
       (old: {
         postPatch = (old.postPatch or "") + ''
           if [ -f app/scripts/fetch_onecrl ]; then
-            cat > app/scripts/fetch_onecrl <<'EOF'
-          #!${pkgs.runtimeShell}
-          exit 0
-          EOF
+            printf '#!%s\nexit 0\n' "${pkgs.runtimeShell}" > app/scripts/fetch_onecrl
             chmod +x app/scripts/fetch_onecrl
           fi
         '';
@@ -42,8 +39,7 @@ let
     postBuild = ''
       rm "$out/bin/zotero"
       makeWrapper "${zoteroPkg}/bin/zotero" "$out/bin/zotero" \
-        --add-flags "-profile" \
-        --add-flags ${lib.escapeShellArg "${zoteroRootDir}/default"}
+        --add-flags "-profile" --add-flags ${lib.escapeShellArg "${zoteroRootDir}/default"}
     '';
   };
 
@@ -68,57 +64,57 @@ let
     "extensions.update.enabled" = false;
     "extensions.zotero.openReaderInNewWindow" = false;
   };
-
-  renderPref = name: val: "user_pref(${builtins.toJSON name}, ${builtins.toJSON val});";
 in
-{
-  home.packages = [
-    (pkgs.texliveBasic.withPackages (
-      ps: with ps; [
-        latexmk
-        amsmath
-        amsfonts
-        amscls
-        babel
-        babel-portuges
-        hyphen-portuguese
-        cm-super
-        geometry
-        tools
-        graphics
-        hyperref
+lib.mkMerge [
+  {
+    home.packages = [
+      (pkgs.texliveBasic.withPackages (
+        ps: with ps; [
+          latexmk
+          amsmath
+          amsfonts
+          amscls
+          babel
+          babel-portuges
+          hyphen-portuguese
+          cm-super
+          geometry
+          tools
+          graphics
+          hyperref
+        ]
+      ))
+    ];
+  }
+
+  (lib.mkIf isLinux {
+    home = {
+      packages = [
+        pkgs.xournalpp
+        zoteroWrapped
       ]
-    ))
-  ]
-  ++ lib.optionals isLinux (
-    [
-      pkgs.xournalpp
-      zoteroWrapped
-    ]
-    ++ lib.optional (inputs.uaitex.packages ? ${system}) inputs.uaitex.packages.${system}.default
-    ++ lib.optional (
-      inputs.scidavis-nix.packages ? ${system}
-    ) inputs.scidavis-nix.packages.${system}.scidavis
-  );
+      ++ lib.optional (inputs.uaitex.packages ? ${system}) inputs.uaitex.packages.${system}.default
+      ++ lib.optional (
+        inputs.scidavis-nix.packages ? ${system}
+      ) inputs.scidavis-nix.packages.${system}.scidavis;
 
-  programs.anki.enable = lib.mkIf isLinux true;
+      activation.ensureZoteroDirs = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        run mkdir -p ${lib.escapeShellArg zoteroLibraryDir} ${lib.escapeShellArg zoteroPapersDir}
+      '';
+    };
 
-  xdg.configFile."xournalpp/toolbar.ini" = lib.mkIf isLinux {
-    text = ''
-      [Default]
-      toolbarTop1=PEN,PLAIN,DOTTED,SELECT_RECTANGLE,COMPASS,SETSQUARE,SEPARATOR,TEXT,MATH_TEX,DRAW_ARROW,RULER,DRAW_COORDINATE_SYSTEM,DRAW_RECTANGLE,DRAW_ELLIPSE,TOOL_FILL,SEPARATOR,COLOR(10),COLOR(0),COLOR(6),COLOR(3),COLOR(2),COLOR(7)
-      name=custom
-    '';
-  };
+    programs.anki.enable = true;
 
-  xdg.dataFile = lib.mkIf isLinux {
-    "zotero/root/default/user.js".text =
-      lib.concatStringsSep "\n" (lib.mapAttrsToList renderPref zoteroPrefs) + "\n";
-  };
+    xdg = {
+      configFile."xournalpp/toolbar.ini".text = ''
+        [Default]
+        toolbarTop1=PEN,PLAIN,DOTTED,SELECT_RECTANGLE,COMPASS,SETSQUARE,SEPARATOR,TEXT,MATH_TEX,DRAW_ARROW,RULER,DRAW_COORDINATE_SYSTEM,DRAW_RECTANGLE,DRAW_ELLIPSE,TOOL_FILL,SEPARATOR,COLOR(10),COLOR(0),COLOR(6),COLOR(3),COLOR(2),COLOR(7)
+        name=custom
+      '';
 
-  home.activation.ensureZoteroDirs = lib.mkIf isLinux (
-    lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      run mkdir -p ${lib.escapeShellArg zoteroLibraryDir} ${lib.escapeShellArg zoteroPapersDir}
-    ''
-  );
-}
+      dataFile."zotero/root/default/user.js".text = lib.concatLines (
+        lib.mapAttrsToList (n: v: "user_pref(${builtins.toJSON n}, ${builtins.toJSON v});") zoteroPrefs
+      );
+    };
+  })
+]

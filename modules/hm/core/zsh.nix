@@ -7,44 +7,18 @@
 }:
 
 let
-  inherit (pkgs.stdenv.hostPlatform) isLinux;
+  inherit (pkgs.stdenv.hostPlatform) isLinux system;
   inherit (config.my) locale network;
-  agenixBin = lib.getExe' inputs.agenix.packages.${pkgs.stdenv.hostPlatform.system}.default "agenix";
+  agenixBin = lib.getExe' inputs.agenix.packages.${system}.default "agenix";
   x200Ip = network.hosts.x200.tailscaleIp or "";
-
-  commonAliases = {
-    ls = "eza --icons --color=always --group-directories-first";
-    ll = "eza -la --icons --octal-permissions --group-directories-first";
-    lt = "eza --tree --level=2";
-    cat = "bat --plain";
-    nv = ''nvim "$NIX_CONFIG_DIR"'';
-    wttr = ''curl -s "wttr.in/${locale.weatherLocation}"'';
-  };
-
-  linuxAliases = {
-    bye = ''DISPLAY="''${DISPLAY:-:0}" xset dpms force off'';
-    noise = "play -n synth brownnoise mix synth sine amod 0.1";
-    cleanup = "sudo nix-collect-garbage -d && sudo nix-store --optimise -v";
-  }
-  // lib.optionalAttrs (x200Ip != "") {
-    remote_rebuild_x200 = "remote-rebuild x200 root@${x200Ip}";
-  };
+  ff = type: key: { inherit type key; };
 
   linuxFunctions = ''
-    rebuild() {
-      local host="''${1:-$HOST}"
-      sudo nixos-rebuild switch --flake "$NIX_CONFIG_DIR#$host"
-    }
+    rebuild() { sudo nixos-rebuild switch --flake "$NIX_CONFIG_DIR#''${1:-$HOST}"; }
 
     remote-rebuild() {
-      if (( $# < 2 )); then
-        print -u2 "usage: remote-rebuild <host> <user@target>"
-        return 1
-      fi
-      (
-        cd "$NIX_CONFIG_DIR" || return 1
-        nixos-rebuild switch --flake ".#$1" --target-host "$2"
-      )
+      (( $# < 2 )) && { print -u2 "usage: remote-rebuild <host> <user@target>"; return 1; }
+      (cd "$NIX_CONFIG_DIR" && nixos-rebuild switch --flake ".#$1" --target-host "$2")
     }
 
     upgrade() {
@@ -52,8 +26,7 @@ let
         cd "$NIX_CONFIG_DIR" || return 1
         nix flake update || return 1
         if sudo nixos-rebuild switch --flake ".#$HOST"; then
-          sudo nix-env --profile /nix/var/nix/profiles/system --delete-generations +2 &&
-            sudo nix-store --gc
+          sudo nix-env --profile /nix/var/nix/profiles/system --delete-generations +2 && sudo nix-store --gc
         else
           if git checkout -- flake.lock; then
             print -u2 -P '%F{red}[upgrade] Erro no rebuild! flake.lock foi revertido (git checkout -- flake.lock).%f'
@@ -65,27 +38,11 @@ let
       )
     }
 
-    nixfmt-run() {
-      (
-        cd "$NIX_CONFIG_DIR" || return 1
-        nix run nixpkgs#statix -- fix . &&
-          find . -name '*.nix' -exec nixfmt {} +
-      )
-    }
+    nixfmt-run() { (cd "$NIX_CONFIG_DIR" && nix run nixpkgs#statix -- fix . && find . -name '*.nix' -exec nixfmt {} +); }
 
-    agenix-add() {
-      (
-        cd "$NIX_CONFIG_DIR" || return 1
-        AGENIX_RULES="''${AGENIX_RULES:-$NIX_CONFIG_DIR/agenix-rules.nix}" ${agenixBin} --edit "$@"
-      )
-    }
-
-    agenix-rekey() {
-      (
-        cd "$NIX_CONFIG_DIR" || return 1
-        AGENIX_RULES="''${AGENIX_RULES:-$NIX_CONFIG_DIR/agenix-rules.nix}" ${agenixBin} --rekey
-      )
-    }
+    _agenix() { (cd "$NIX_CONFIG_DIR" && AGENIX_RULES="''${AGENIX_RULES:-$NIX_CONFIG_DIR/agenix-rules.nix}" ${agenixBin} "$@"); }
+    agenix-add() { _agenix --edit "$@"; }
+    agenix-rekey() { _agenix --rekey; }
   '';
 in
 {
@@ -120,18 +77,31 @@ in
       ];
 
     # On Linux, ZDOTDIR is exported via NixOS /etc/zshenv so ~/.zshenv is unnecessary.
-    file = lib.mkIf isLinux {
-      ".zshenv".enable = lib.mkForce false;
-    };
+    file = lib.mkIf isLinux { ".zshenv".enable = lib.mkForce false; };
 
-    shellAliases = commonAliases // lib.optionalAttrs isLinux linuxAliases;
+    shellAliases = {
+      ls = "eza --icons --color=always --group-directories-first";
+      ll = "eza -la --icons --octal-permissions --group-directories-first";
+      lt = "eza --tree --level=2";
+      cat = "bat --plain";
+      nv = ''nvim "$NIX_CONFIG_DIR"'';
+      wttr = ''curl -s "wttr.in/${locale.weatherLocation}"'';
+    }
+    // lib.optionalAttrs isLinux (
+      {
+        bye = ''DISPLAY="''${DISPLAY:-:0}" xset dpms force off'';
+        noise = "play -n synth brownnoise mix synth sine amod 0.1";
+        cleanup = "sudo nix-collect-garbage -d && sudo nix-store --optimise -v";
+      }
+      // lib.optionalAttrs (x200Ip != "") {
+        remote_rebuild_x200 = "remote-rebuild x200 root@${x200Ip}";
+      }
+    );
   };
 
   programs = {
     zsh = {
       enable = true;
-      dotDir = "${config.xdg.configHome}/zsh";
-      enableCompletion = true;
       autosuggestion.enable = true;
       syntaxHighlighting.enable = true;
       autocd = true;
@@ -140,16 +110,12 @@ in
       history = {
         path = "${config.xdg.stateHome}/zsh/history";
         size = 50000;
-        save = 50000;
         extended = true;
-        ignoreDups = true;
         ignoreAllDups = true;
-        ignoreSpace = true;
-        share = true;
       };
 
       completionInit = ''
-        mkdir -p "${config.xdg.cacheHome}/zsh" "${config.xdg.stateHome}/zsh"
+        mkdir -p "${config.xdg.cacheHome}/zsh"
         autoload -Uz compinit
         compinit -d "${config.xdg.cacheHome}/zsh/zcompdump"
         zstyle ':completion:*' menu select
@@ -158,16 +124,11 @@ in
       '';
 
       initContent = ''
-        setopt interactive_comments
-        setopt hist_reduce_blanks
-        setopt hist_verify
-        setopt auto_pushd
-        setopt pushd_ignore_dups
+        setopt interactive_comments hist_reduce_blanks hist_verify auto_pushd pushd_ignore_dups prompt_subst
 
         autoload -Uz vcs_info
         precmd() { vcs_info }
         zstyle ':vcs_info:git:*' formats ' %F{magenta}(%b)%f'
-        setopt prompt_subst
         PROMPT='%F{blue}%~%f''${vcs_info_msg_0_} %(?.%F{green}.%F{red})❯%f '
 
         zmodload zsh/terminfo 2>/dev/null || true
@@ -185,15 +146,8 @@ in
       + lib.optionalString isLinux linuxFunctions;
     };
 
-    fzf = {
-      enable = true;
-      enableZshIntegration = true;
-    };
-
-    zoxide = {
-      enable = true;
-      enableZshIntegration = true;
-    };
+    fzf.enable = true;
+    zoxide.enable = true;
 
     qalculate = {
       enable = true;
@@ -226,34 +180,13 @@ in
         };
         modules = [
           "title"
-          {
-            type = "os";
-            key = "os  ";
-          }
-          {
-            type = "kernel";
-            key = "ker ";
-          }
-          {
-            type = "uptime";
-            key = "up  ";
-          }
-          {
-            type = "packages";
-            key = "pkgs";
-          }
-          {
-            type = "wm";
-            key = "wm  ";
-          }
-          {
-            type = "terminal";
-            key = "term";
-          }
-          {
-            type = "memory";
-            key = "mem ";
-          }
+          (ff "os" "os  ")
+          (ff "kernel" "ker ")
+          (ff "uptime" "up  ")
+          (ff "packages" "pkgs")
+          (ff "wm" "wm  ")
+          (ff "terminal" "term")
+          (ff "memory" "mem ")
           "break"
           "colors"
         ];

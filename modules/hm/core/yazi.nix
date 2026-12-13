@@ -2,7 +2,7 @@
 
 let
   inherit (pkgs.stdenv.hostPlatform) isLinux;
-  openCmd = if isLinux then "xdg-open %s1" else "open %s1";
+  rule = mime: use: { inherit mime use; };
 in
 {
   home.packages =
@@ -11,11 +11,10 @@ in
       ouch
       unrar
     ]
-    ++ lib.optionals isLinux [ sxiv ];
+    ++ lib.optional isLinux pkgs.sxiv;
 
   programs.yazi = {
     enable = true;
-    enableZshIntegration = true;
 
     settings = {
       mgr = {
@@ -29,7 +28,7 @@ in
       opener = {
         open = [
           {
-            run = openCmd;
+            run = if isLinux then "xdg-open %s1" else "open %s1";
             orphan = true;
             desc = "Open";
           }
@@ -57,29 +56,14 @@ in
       };
 
       open.prepend_rules = [
-        {
-          mime = "text/html";
-          use = [
-            "open"
-            "editor"
-          ];
-        }
-        {
-          mime = "image/*";
-          use = "image";
-        }
-        {
-          mime = "application/pdf";
-          use = "open";
-        }
-        {
-          mime = "application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}";
-          use = "extract";
-        }
-        {
-          mime = "text/*";
-          use = "editor";
-        }
+        (rule "text/html" [
+          "open"
+          "editor"
+        ])
+        (rule "image/*" "image")
+        (rule "application/pdf" "open")
+        (rule "application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}" "extract")
+        (rule "text/*" "editor")
       ];
     };
 

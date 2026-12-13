@@ -1,7 +1,7 @@
 { lib, pkgs, ... }:
 
 let
-  dwmStatus = pkgs.callPackage ../../../pkgs/dwm-status.nix { };
+  statusPkg = pkgs.callPackage ../../../pkgs/status.nix { };
 
   screenshot = pkgs.writeShellApplication {
     name = "screenshot";
@@ -13,9 +13,7 @@ let
     text = ''
       tmp="$(mktemp --suffix=.png)"
       trap 'rm -f "$tmp"' EXIT
-      if maim -s "$tmp" && [ -s "$tmp" ]; then
-        xclip -selection clipboard -t image/png < "$tmp"
-      fi
+      maim -s "$tmp" && [ -s "$tmp" ] && xclip -selection clipboard -t image/png < "$tmp"
     '';
   };
 
@@ -56,7 +54,7 @@ in
     libnotify
     screenshot
     lockScreen
-    dwmStatus
+    statusPkg
     findFiles
   ];
 
@@ -67,19 +65,17 @@ in
     xss-lock.extraOptions = [ "--transfer-sleep-lock" ];
   };
 
-  systemd.user.services.dwm-status = {
+  systemd.user.services.status = {
     Unit = {
-      Description = "Minimal suckless X11 status bar daemon for dwm";
+      Description = "x11 status for dwm";
       PartOf = [ "graphical-session.target" ];
       After = [ "graphical-session.target" ];
     };
     Service = {
-      ExecStart = lib.getExe dwmStatus;
+      ExecStart = lib.getExe statusPkg;
       Restart = "on-failure";
       RestartSec = 2;
     };
-    Install = {
-      WantedBy = [ "graphical-session.target" ];
-    };
+    Install.WantedBy = [ "graphical-session.target" ];
   };
 }

@@ -5,15 +5,16 @@
 }:
 
 let
-  hasBluetooth = osConfig != null && (osConfig.hardware.bluetooth.enable or false);
-  hasWifi = osConfig != null && (osConfig.networking.wifi.enable or false);
-  hasTailscale = osConfig != null && (osConfig.services.tailscale.enable or false);
+  os = if osConfig != null then osConfig else { };
+  hasBluetooth = os.hardware.bluetooth.enable or false;
+  hasWifi = os.my.hardware.wifi.enable or false;
+  hasTailscale = os.services.tailscale.enable or false;
 in
 {
   services = {
-    blueman-applet.enable = lib.mkIf hasBluetooth true;
-    network-manager-applet.enable = lib.mkIf hasWifi true;
-    tailscale-systray.enable = lib.mkIf hasTailscale true;
+    blueman-applet.enable = hasBluetooth;
+    network-manager-applet.enable = hasWifi;
+    tailscale-systray.enable = hasTailscale;
   };
 
   systemd.user.services = {

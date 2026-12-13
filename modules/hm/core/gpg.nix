@@ -14,7 +14,6 @@ lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
   services.gpg-agent = {
     enable = true;
     enableSshSupport = true;
-    enableZshIntegration = true;
     pinentry.package = pkgs.pinentry-curses;
   };
 }

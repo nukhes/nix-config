@@ -6,32 +6,8 @@
 }:
 
 let
-  setStreamResolution = pkgs.writeShellApplication {
-    name = "sunshine-set-resolution";
-    runtimeInputs = with pkgs; [
-      coreutils
-      gawk
-      gnugrep
-      gnused
-      xrandr
-    ];
-    text = ''
-      OUTPUT="$(xrandr --query | awk '/ connected/{print $1; exit}')"
-      [ -n "$OUTPUT" ] || exit 0
-
-      MODE="$(xrandr --query | sed -n "/^$OUTPUT /,/^\S/p" | awk '/1440x900/{print $1; exit}')"
-      if [ -z "$MODE" ]; then
-        xrandr --newmode "1440x900_60.00" 106.50 1440 1528 1672 1904 900 903 909 934 -hsync +vsync 2>/dev/null || true
-        xrandr --addmode "$OUTPUT" "1440x900_60.00" 2>/dev/null || true
-        MODE="1440x900_60.00"
-      fi
-
-      xrandr --output "$OUTPUT" --mode "$MODE"
-    '';
-  };
-
-  restoreResolution = pkgs.writeShellApplication {
-    name = "sunshine-restore-resolution";
+  sunshineResolution = pkgs.writeShellApplication {
+    name = "sunshine-resolution";
     runtimeInputs = with pkgs; [
       gawk
       gnugrep
@@ -40,13 +16,33 @@ let
     text = ''
       OUTPUT="$(xrandr --query | awk '/ connected/{print $1; exit}')"
       [ -n "$OUTPUT" ] || exit 0
-      if xrandr --query | grep -q "1920x1080_rb"; then
-        xrandr --output "$OUTPUT" --mode "1920x1080_rb"
-      else
-        xrandr --output "$OUTPUT" --preferred
-      fi
+      case "''${1:-}" in
+        set)
+          MODE="$(xrandr --query | awk -v out="$OUTPUT" '$1 == out { in_out = 1; next } in_out && /^[^ ]/ { exit } in_out && /1440x900/ { print $1; exit }')"
+          if [ -z "$MODE" ]; then
+            xrandr --newmode "1440x900_60.00" 106.50 1440 1528 1672 1904 900 903 909 934 -hsync +vsync 2>/dev/null || true
+            xrandr --addmode "$OUTPUT" "1440x900_60.00" 2>/dev/null || true
+            MODE="1440x900_60.00"
+          fi
+          xrandr --output "$OUTPUT" --mode "$MODE"
+          ;;
+        restore)
+          if xrandr --query | grep -q "1920x1080_rb"; then
+            xrandr --output "$OUTPUT" --mode "1920x1080_rb"
+          else
+            xrandr --output "$OUTPUT" --preferred
+          fi
+          ;;
+      esac
     '';
   };
+
+  prepCmd = [
+    {
+      do = "${lib.getExe sunshineResolution} set";
+      undo = "${lib.getExe sunshineResolution} restore";
+    }
+  ];
 in
 {
   services.sunshine = {
@@ -54,10 +50,7 @@ in
     autoStart = true;
     capSysAdmin = true;
     openFirewall = true;
-
-    package = pkgs.sunshine.override {
-      cudaSupport = true;
-    };
+    package = pkgs.sunshine.override { cudaSupport = true; };
 
     settings = {
       sunshine_name = config.networking.hostName;
@@ -73,32 +66,20 @@ in
     };
 
     applications = {
-      env = {
-        PATH = "$(PATH):$(HOME)/.local/bin";
-      };
+      env.PATH = "$(PATH):$(HOME)/.local/bin";
       apps = [
         {
           name = "Desktop";
           image-path = "desktop.png";
           auto-detach = "true";
-          prep-cmd = [
-            {
-              do = lib.getExe setStreamResolution;
-              undo = lib.getExe restoreResolution;
-            }
-          ];
+          prep-cmd = prepCmd;
         }
         {
           name = "Steam Big Picture";
           detached = [ "${lib.getExe pkgs.steam} -bigpicture" ];
           image-path = "steam.png";
           auto-detach = "true";
-          prep-cmd = [
-            {
-              do = lib.getExe setStreamResolution;
-              undo = lib.getExe restoreResolution;
-            }
-          ];
+          prep-cmd = prepCmd;
         }
       ];
     };

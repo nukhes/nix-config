@@ -1,7 +1,7 @@
 PREFIX ?= /usr/local
 CC     ?= cc
 CFLAGS ?= -std=c99 -O2 -Wall -Wextra -Werror -pedantic
-LDLIBS ?= -lX11 -lXext -lXss -lXi
+LDLIBS ?= -lX11 -lXext -lXi
 
 all: dpms-mouse-guard
 

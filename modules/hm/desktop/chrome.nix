@@ -1,16 +1,11 @@
 { lib, pkgs, ... }:
 
-let
-  ublockLiteId = "ddkjiahejlhfcafbddmgiahcphecmpfh";
-in
 {
   programs.google-chrome = {
     enable = true;
-
-    extensions = lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
-      { id = ublockLiteId; }
-    ];
-
+    extensions = lib.optional pkgs.stdenv.hostPlatform.isDarwin {
+      id = "ddkjiahejlhfcafbddmgiahcphecmpfh";
+    };
     commandLineArgs = [
       "--ignore-gpu-blocklist"
       "--enable-unsafe-webgpu"

@@ -49,10 +49,5 @@
         popups = 10;
       };
     };
-
-    opacity = {
-      terminal = 1.0;
-      applications = 1.0;
-    };
   };
 }

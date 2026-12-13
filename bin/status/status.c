@@ -1,4 +1,4 @@
-/* See LICENSE / suckless philosophy: minimal, portable X11 status daemon. */
+/* portable X11 status daemon. */
 #define _POSIX_C_SOURCE 200809L
 
 #include <arpa/inet.h>
@@ -655,7 +655,7 @@ main(int argc, char **argv)
 			to_stdout = true;
 			once = true;
 		} else {
-			fprintf(stderr, "usage: dwm-status [-o] [-1]\n");
+			fprintf(stderr, "usage: status [-o] [-1]\n");
 			return 1;
 		}
 	}
@@ -675,7 +675,7 @@ main(int argc, char **argv)
 	if (!to_stdout) {
 		dpy = XOpenDisplay(NULL);
 		if (!dpy) {
-			fprintf(stderr, "dwm-status: cannot open display\n");
+			fprintf(stderr, "status: cannot open display\n");
 			return 1;
 		}
 	}

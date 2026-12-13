@@ -1,8 +1,5 @@
 { config, pkgs, ... }:
 
-let
-  userName = config.my.user.name;
-in
 {
   virtualisation = {
     virtualbox.host.enable = true;
@@ -14,7 +11,7 @@ in
     spiceUSBRedirection.enable = true;
   };
 
-  users.users.${userName}.extraGroups = [
+  users.users.${config.my.user.name}.extraGroups = [
     "docker"
     "libvirtd"
     "kvm"

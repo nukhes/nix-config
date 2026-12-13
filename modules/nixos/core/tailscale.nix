@@ -1,8 +1,4 @@
-{
-  config,
-  lib,
-  ...
-}:
+{ config, lib, ... }:
 
 let
   tailscaleKey = ../../../secrets/tailscale/nukhes/key.age;
@@ -11,8 +7,6 @@ in
 {
   age.secrets.tailscale-authkey = lib.mkIf hasTailscaleKey {
     file = tailscaleKey;
-    owner = "root";
-    group = "root";
   };
 
   services.tailscale = {
@@ -23,6 +17,6 @@ in
   networking.firewall = {
     trustedInterfaces = [ "tailscale0" ];
     checkReversePath = "loose";
-    allowedUDPPorts = [ 41641 ];
+    allowedUDPPorts = [ config.services.tailscale.port ];
   };
 }

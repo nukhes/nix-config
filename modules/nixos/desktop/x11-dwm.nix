@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }:
@@ -17,63 +18,33 @@ let
     static const char selbordercolor[]  = "${c.base0D}";
     static const char selbgcolor[]      = "${c.base02}";
     static const char *colors[][3]      = {
-    	/*               fg           bg           border   */
     	[SchemeNorm] = { normfgcolor, normbgcolor, normbordercolor },
     	[SchemeSel]  = { selfgcolor,  selbgcolor,  selbordercolor  },
     };
   '';
 
   dwmCommandsHeader = pkgs.writeText "dwm-commands.h" ''
-    #define DMENU_ARGS \
-    	"-m", dmenumon, \
-    	"-fn", dmenufont, \
-    	"-nb", normbgcolor, \
-    	"-nf", normfgcolor, \
-    	"-sb", selbgcolor, \
-    	"-sf", selfgcolor, \
-    	NULL
+    #define DMENU_ARGS "-m", dmenumon, "-fn", dmenufont, "-nb", normbgcolor, "-nf", normfgcolor, "-sb", selbgcolor, "-sf", selfgcolor, NULL
+    #define CMD(...) { .v = (const char*[]){ __VA_ARGS__, NULL } }
+    #define VOL(args) SHCMD("wpctl " args " && systemctl --user kill -s USR1 status.service")
     static const char *dmenucmd[] = { "dmenu_run", DMENU_ARGS };
-    static const char *findcmd[] = { "find-files", DMENU_ARGS };
-    static const char *screenshotcmd[] = { "screenshot", NULL };
-    static const char *lockcmd[] = { "lock-screen", NULL };
-
-    static const char *termcmd[] = { "st", NULL };
-    static const char *browsercmd[] = { "firefox", NULL };
-    static const char *filescmd[] = { "thunar", NULL };
-
-    static const char *volupcmd[] = {
-    	"/bin/sh", "-c",
-    	"wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 10%+ && systemctl --user kill -s USR1 dwm-status.service",
-    	NULL
-    };
-    static const char *voldowncmd[] = {
-    	"/bin/sh", "-c",
-    	"wpctl set-volume @DEFAULT_AUDIO_SINK@ 10%- && systemctl --user kill -s USR1 dwm-status.service",
-    	NULL
-    };
-    static const char *volmutecmd[] = {
-    	"/bin/sh", "-c",
-    	"wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && systemctl --user kill -s USR1 dwm-status.service",
-    	NULL
-    };
-    static const char *micmutecmd[] = { "wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle", NULL };
-    static const char *briupcmd[] = { "brightnessctl", "set", "+5%", NULL };
-    static const char *bridowncmd[] = { "brightnessctl", "set", "5%-", NULL };
+    static const char *findcmd[]  = { "find-files", DMENU_ARGS };
+    static const char *termcmd[]  = { "st", NULL };
   '';
 
   dwmExtraKeys = pkgs.writeText "dwm-keys.h" ''
-    	{ MODKEY|ShiftMask,             XK_b,                     spawn,          {.v = browsercmd } },
-    	{ MODKEY|ShiftMask,             XK_f,                     spawn,          {.v = filescmd } },
-    	{ MODKEY|ShiftMask,             XK_l,                     spawn,          {.v = lockcmd } },
-    	{ MODKEY|ShiftMask,             XK_s,                     spawn,          {.v = screenshotcmd } },
-    	{ MODKEY|ShiftMask,             XK_p,                     spawn,          {.v = findcmd } },
-    	{ 0,                            XK_Print,                 spawn,          {.v = screenshotcmd } },
-    	{ 0,                            XF86XK_AudioRaiseVolume,  spawn,          {.v = volupcmd } },
-    	{ 0,                            XF86XK_AudioLowerVolume,  spawn,          {.v = voldowncmd } },
-    	{ 0,                            XF86XK_AudioMute,         spawn,          {.v = volmutecmd } },
-    	{ 0,                            XF86XK_AudioMicMute,      spawn,          {.v = micmutecmd } },
-    	{ 0,                            XF86XK_MonBrightnessUp,   spawn,          {.v = briupcmd } },
-    	{ 0,                            XF86XK_MonBrightnessDown, spawn,          {.v = bridowncmd } },
+    	{ MODKEY|ShiftMask, XK_b,                     spawn, CMD("firefox") },
+    	{ MODKEY|ShiftMask, XK_f,                     spawn, CMD("thunar") },
+    	{ MODKEY|ShiftMask, XK_l,                     spawn, CMD("lock-screen") },
+    	{ MODKEY|ShiftMask, XK_s,                     spawn, CMD("screenshot") },
+    	{ MODKEY|ShiftMask, XK_p,                     spawn, {.v = findcmd } },
+    	{ 0,                XK_Print,                 spawn, CMD("screenshot") },
+    	{ 0,                XF86XK_AudioRaiseVolume,  spawn, VOL("set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 10%+") },
+    	{ 0,                XF86XK_AudioLowerVolume,  spawn, VOL("set-volume @DEFAULT_AUDIO_SINK@ 10%-") },
+    	{ 0,                XF86XK_AudioMute,         spawn, VOL("set-mute @DEFAULT_AUDIO_SINK@ toggle") },
+    	{ 0,                XF86XK_AudioMicMute,      spawn, CMD("wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle") },
+    	{ 0,                XF86XK_MonBrightnessUp,   spawn, CMD("brightnessctl", "set", "+5%") },
+    	{ 0,                XF86XK_MonBrightnessDown, spawn, CMD("brightnessctl", "set", "5%-") },
   '';
 
   dwmPkg = pkgs.dwm.overrideAttrs (old: {
@@ -95,62 +66,51 @@ let
       awk '
         /^static const char col_gray1\[\]/ {
           while ((getline line < "${dwmColorsHeader}") > 0) print line
-          in_colors = 1
-          matched_colors = 1
-          next
+          in_colors = 1; matched_colors = 1; next
         }
         in_colors && /^\};/ { in_colors = 0; next }
         in_colors { next }
 
         /^static const char \*dmenucmd\[\]/ {
           while ((getline line < "${dwmCommandsHeader}") > 0) print line
-          matched_cmds = 1
-          next
+          matched_cmds = 1; next
         }
         /^static const char \*termcmd\[\]/ { next }
 
         /^static const Key keys\[\] = \{/ { in_keys = 1 }
         in_keys && /^\};/ {
           while ((getline line < "${dwmExtraKeys}") > 0) print line
-          in_keys = 0
-          matched_keys = 1
+          in_keys = 0; matched_keys = 1
         }
 
         { print }
-
-        END {
-          if (!matched_colors || !matched_cmds || !matched_keys) exit 1
-        }
+        END { if (!matched_colors || !matched_cmds || !matched_keys) exit 1 }
       ' config.def.h > config.def.h.tmp && mv config.def.h.tmp config.def.h
     '';
   });
 
+  ansiMid = [
+    c.base08
+    c.base0B
+    c.base0A
+    c.base0D
+    c.base0E
+    c.base0C
+  ];
   stColorsHeader = pkgs.writeText "st-colors.h" ''
     static const char *colorname[] = {
-    	"${c.base00}",
-    	"${c.base08}",
-    	"${c.base0B}",
-    	"${c.base0A}",
-    	"${c.base0D}",
-    	"${c.base0E}",
-    	"${c.base0C}",
-    	"${c.base05}",
-
-    	"${c.base03}",
-    	"${c.base08}",
-    	"${c.base0B}",
-    	"${c.base0A}",
-    	"${c.base0D}",
-    	"${c.base0E}",
-    	"${c.base0C}",
-    	"${c.base07}",
-
+    ${lib.concatMapStringsSep "\n" (hex: "\t\"${hex}\",") (
+      [ c.base00 ]
+      ++ ansiMid
+      ++ [
+        c.base05
+        c.base03
+      ]
+      ++ ansiMid
+      ++ [ c.base07 ]
+    )}
     	[255] = 0,
-
-    	"${c.base05}",
-    	"${c.base00}",
-    	"${c.base05}",
-    	"${c.base00}",
+    	"${c.base05}", "${c.base00}", "${c.base05}", "${c.base00}",
     };
   '';
 
@@ -164,11 +124,11 @@ let
       awk '
         /^static const char \*colorname\[\] = \{/ {
           while ((getline line < "${stColorsHeader}") > 0) print line
-          skip = 1
-          next
+          skip = 1; matched = 1; next
         }
         skip && /^\};/ { skip = 0; next }
         !skip { print }
+        END { if (!matched) exit 1 }
       ' config.def.h > config.def.h.tmp && mv config.def.h.tmp config.def.h
     '';
   });
@@ -177,9 +137,7 @@ in
   services = {
     displayManager.ly = {
       enable = true;
-      settings = {
-        xauthority_path = "/run/user/$USER_ID/Xauthority";
-      };
+      settings.xauthority_path = "/run/user/$USER_ID/Xauthority";
     };
 
     xserver = {
@@ -193,15 +151,17 @@ in
       displayManager.sessionCommands = ''
         ${pkgs.systemd}/bin/systemctl --user stop nixos-fake-graphical-session.target graphical-session.target 2>/dev/null || true
         ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd --all || true
-
         xresources="''${XDG_CONFIG_HOME:-$HOME/.config}/X11/Xresources"
-        if [ -r "$xresources" ]; then
-          ${pkgs.xrdb}/bin/xrdb -merge "$xresources"
-        fi
-
+        [ -r "$xresources" ] && ${pkgs.xrdb}/bin/xrdb -merge "$xresources"
         ${pkgs.xsetroot}/bin/xsetroot -cursor_name left_ptr
       '';
     };
+  };
+
+  xdg.portal = {
+    enable = true;
+    config.common.default = "gtk";
+    extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
   };
 
   programs = {
@@ -215,7 +175,6 @@ in
     partOf = [ "graphical-session.target" ];
     after = [ "graphical-session.target" ];
     serviceConfig = {
-      Type = "simple";
       ExecStart = "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1";
       Restart = "on-failure";
       RestartSec = 1;

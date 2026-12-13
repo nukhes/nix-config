@@ -20,9 +20,14 @@ let
     };
   };
 
-  hasHost = lib.hasAttr hostname hostSecrets;
-  pair = if hasHost then hostSecrets.${hostname} else null;
-  enabled = hasHost && builtins.pathExists pair.key && builtins.pathExists pair.cert;
+  pair = hostSecrets.${hostname} or null;
+  enabled = pair != null && builtins.pathExists pair.key && builtins.pathExists pair.cert;
+  mkSecret = file: {
+    inherit file;
+    owner = user.name;
+    inherit (user) group;
+    mode = "0400";
+  };
 in
 lib.mkIf enabled {
   networking.firewall = {
@@ -34,17 +39,7 @@ lib.mkIf enabled {
   };
 
   age.secrets = {
-    "syncthing-${hostname}-key" = {
-      file = pair.key;
-      owner = user.name;
-      inherit (user) group;
-      mode = "0400";
-    };
-    "syncthing-${hostname}-cert" = {
-      file = pair.cert;
-      owner = user.name;
-      inherit (user) group;
-      mode = "0400";
-    };
+    "syncthing-${hostname}-key" = mkSecret pair.key;
+    "syncthing-${hostname}-cert" = mkSecret pair.cert;
   };
 }

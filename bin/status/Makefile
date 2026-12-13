@@ -3,15 +3,15 @@ CC     ?= cc
 CFLAGS ?= -std=c99 -O2 -Wall -Wextra -Werror -pedantic
 LDLIBS ?= -lX11
 
-all: dwm-status
+all: status
 
-dwm-status: dwm-status.c
+status: status.c
 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ $< $(LDFLAGS) $(LDLIBS)
 
-install: dwm-status
-	install -Dm755 dwm-status "$(DESTDIR)$(PREFIX)/bin/dwm-status"
+install: status
+	install -Dm755 status "$(DESTDIR)$(PREFIX)/bin/status"
 
 clean:
-	rm -f dwm-status
+	rm -f status
 
 .PHONY: all install clean

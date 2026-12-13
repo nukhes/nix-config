@@ -10,8 +10,11 @@ let
   inherit (config.xdg) configHome;
   ollamaModels = import ../../../lib/ollama-models.nix;
   geminiSecret = ../../../secrets/google/henriquealvesp052/gemini-api.age;
+  nvidiaSecret = ../../../secrets/nvidia/nv-api.age;
   hasGeminiSecret = builtins.pathExists geminiSecret;
+  hasNvidiaSecret = builtins.pathExists nvidiaSecret;
   geminiKeyPath = config.age.secrets.gemini-p052.path;
+  nvidiaKeyPath = config.age.secrets.nv-api.path;
 
   antigravityCliPkg =
     inputs.antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system}.google-antigravity-cli;
@@ -125,6 +128,12 @@ in
 
   age.secrets.gemini-p052 = lib.mkIf hasGeminiSecret {
     file = geminiSecret;
+    mode = "0600";
+  };
+
+  age.secrets.nv-api = lib.mkIf hasNvidiaSecret {
+    file = nvidiaSecret;
+    path = "${configHome}/nvidia/agent.env";
     mode = "0600";
   };
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Event-driven hidraw peripheral battery watcher (decoupled from any status bar)."""
+"""Event-driven hidraw peripheral battery watcher."""
 
 import argparse
 import errno
@@ -30,7 +30,47 @@ def parse_xenta_telemetry(packet: bytes):
         return (level, "Discharging")
     return None
 
-
+# ==============================================================================
+# HOW TO ADD NEW HIDRAW PERIPHERALS (MICE, KEYBOARDS, HEADSETS, CONTROLLERS)
+# ==============================================================================
+#
+# 1. IDENTIFY THE DEVICE (VID, PID, AND INTERFACE)
+#    Plug in the device/dongle and inspect sysfs to find which hidraw node
+#    exposes the vendor/telemetry interface (usually not the standard mouse/kbd one):
+#
+#      grep -H . /sys/class/hidraw/hidraw*/device/uevent
+#      grep -H . /sys/class/hidraw/hidraw*/device/../bInterfaceNumber
+#
+#    Extract the 4-char lowercase hex values from HID_ID=0003:0000<VID>:0000<PID>
+#    and the 2-char interface number (e.g., "02", or None to match any interface).
+#
+# 2. REVERSE-ENGINEER THE BATTERY PACKET
+#    Read raw HID reports from the target node while plugging/unplugging the
+#    charging cable or waiting for telemetry bursts:
+#
+#      sudo hexdump -C /dev/hidrawX
+#
+#    Look for repeating frames where one byte represents battery capacity (0-100)
+#    and another indicates charging state (e.g., discharging, charging, full).
+#
+#    * NOTE ON ACTIVE POLLING DEVICES (e.g., Logitech HID++, Corsair):
+#      Some peripherals do not emit telemetry spontaneously and require the host
+#      to send a query report first. To support those, extend the protocol dict
+#      with a "probe" payload and send it via os.write(fd, probe) on open and
+#      periodically inside the select() timeout loop.
+#
+# 3. IMPLEMENT PARSER & REGISTER IN PROTOCOLS
+#    Write a stateless parser function with the signature:
+#
+#      def parse_<vendor>_telemetry(packet: bytes) -> tuple[int, str] | None:
+#          # Return (capacity_0_to_100, status_str) on valid battery frame,
+#          # or None to ignore unrelated HID traffic on the same interface.
+#          # Standard status strings: "Discharging", "Charging", "Full"
+#
+#    Then append a new dict entry to PROTOCOLS below. Hotplug detection, atomic
+#    state file updates ($XDG_RUNTIME_DIR/peripheral-battery/<id>.state), and
+#    --on-change hooks will automatically work for the new entry.
+# ==============================================================================
 PROTOCOLS = [
     {
         "id": "xenta-mouse",

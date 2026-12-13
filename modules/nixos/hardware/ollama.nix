@@ -1,13 +1,10 @@
 { lib, pkgs, ... }:
 
-let
-  ollamaModels = import ../../../lib/ollama-models.nix;
-in
 {
   services.ollama = {
     enable = true;
     package = pkgs.ollama-vulkan;
-    loadModels = map (m: m.id) ollamaModels;
+    loadModels = map (m: m.id) (import ../../../lib/ollama-models.nix);
     environmentVariables = {
       OLLAMA_FLASH_ATTENTION = "1";
       OLLAMA_KV_CACHE_TYPE = "q8_0";
@@ -16,5 +13,6 @@ in
     };
   };
 
+  # Required for Vulkan/ggml shader JIT compilation.
   systemd.services.ollama.serviceConfig.MemoryDenyWriteExecute = lib.mkForce false;
 }

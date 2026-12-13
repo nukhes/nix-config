@@ -5,8 +5,7 @@ let
     pkgs.writers.writePython3Bin "rgb-off-sino-wealth" { flakeIgnore = [ "E501" ]; }
       ''
         import fcntl
-        import glob
-        import os
+        import pathlib
         import sys
 
 
@@ -22,12 +21,10 @@ let
             for dev in sys.argv[1:]:
                 disable_dev(dev)
         else:
-            for path in glob.glob("/sys/class/hidraw/hidraw*/device/uevent"):
+            for path in pathlib.Path("/sys/class/hidraw").glob("hidraw*/device/uevent"):
                 try:
-                    with open(path) as f:
-                        if "0000258A:0000013B" not in f.read().upper():
-                            continue
-                    disable_dev(f"/dev/{os.path.basename(os.path.dirname(os.path.dirname(path)))}")
+                    if "0000258A:0000013B" in path.read_text().upper():
+                        disable_dev(f"/dev/{path.parents[1].name}")
                 except OSError:
                     pass
       '';

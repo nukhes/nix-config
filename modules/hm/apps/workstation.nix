@@ -8,7 +8,6 @@
 let
   inherit (pkgs.stdenv.hostPlatform) isLinux isx86_64;
   cfg = config.my.workstation;
-  balenaEtcher = pkgs.callPackage ../../../pkgs/balena-etcher.nix { };
 in
 {
   options.my.workstation = {
@@ -30,7 +29,7 @@ in
         pkgs.electrum
         pkgs.veracrypt
       ]
-      ++ lib.optional (isLinux && isx86_64) balenaEtcher
+      ++ lib.optional (isLinux && isx86_64) (pkgs.callPackage ../../../pkgs/balena-etcher.nix { })
       ++ lib.optional (isLinux && cfg.enableQgis) (
         pkgs.qgis.override {
           extraPythonPackages = ps: [
@@ -43,6 +42,15 @@ in
 
     programs.vscode = {
       enable = true;
+      # Bundled Copilot SDK runtime (runtime.node) dlopen()s libssl.so.3/libcrypto.so.3
+      # at runtime, which autoPatchelfHook cannot discover from DT_NEEDED alone.
+      package = lib.mkIf isLinux (
+        pkgs.vscode.overrideAttrs (old: {
+          appendRunpaths = (old.appendRunpaths or [ ]) ++ [
+            "${lib.getLib pkgs.openssl}/lib"
+          ];
+        })
+      );
       profiles.default = {
         userSettings = {
           "telemetry.telemetryLevel" = "off";
@@ -141,7 +149,6 @@ in
         autosave = "on_focus_change";
         inlay_hints.enabled = true;
         indent_guides.coloring = "indent_aware";
-        vim_mode = false;
         telemetry = {
           diagnostics = false;
           metrics = false;

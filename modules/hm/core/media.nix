@@ -1,24 +1,13 @@
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}:
+{ config, pkgs, ... }:
 
-let
-  inherit (pkgs.stdenv.hostPlatform) isLinux;
-in
 {
   home = {
-    packages =
-      with pkgs;
-      [
-        sox
-        mpv
-        ani-cli
-        spotify-player
-      ]
-      ++ lib.optionals isLinux [ playerctl ];
+    packages = with pkgs; [
+      sox
+      mpv
+      ani-cli
+      spotify-player
+    ];
 
     shellAliases = {
       splay = "spotify_player --cache-folder ${config.xdg.cacheHome}/spotify-player";
@@ -28,5 +17,5 @@ in
     };
   };
 
-  services.playerctld.enable = isLinux;
+  services.playerctld.enable = pkgs.stdenv.hostPlatform.isLinux;
 }

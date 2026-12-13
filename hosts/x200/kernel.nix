@@ -12,7 +12,7 @@
       device = "/dev/sda";
     };
 
-    kernelPackages = pkgs.linuxKernel.packages.linux_6_1;
+    kernelPackages = pkgs.linuxPackages_6_1;
 
     kernelModules = [
       "kvm-intel"
@@ -49,18 +49,9 @@
       "nmi_watchdog=0"
       "acpi_backlight=native"
       "acpi_osi=Linux"
-      "mem_sleep_default=deep"
-      "quiet"
-      "loglevel=3"
-      "rd.systemd.show_status=false"
-      "rd.udev.log_level=3"
-      "udev.log_priority=3"
-      "vt.global_cursor_default=0"
       "audit=0"
       "transparent_hugepage=madvise"
     ];
-
-    consoleLogLevel = 3;
 
     kernel.sysctl = {
       "vm.swappiness" = 80;

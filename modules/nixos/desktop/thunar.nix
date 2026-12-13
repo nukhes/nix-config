@@ -1,8 +1,5 @@
 { config, pkgs, ... }:
 
-let
-  userName = config.my.user.name;
-in
 {
   services = {
     udisks2.enable = true;
@@ -15,7 +12,7 @@ in
     plugins = with pkgs; [
       (thunar-archive-plugin.overrideAttrs (old: {
         postInstall = (old.postInstall or "") + ''
-          ln -s ${pkgs.xarchiver}/libexec/thunar-archive-plugin/xarchiver.tap \
+          ln -s ${xarchiver}/libexec/thunar-archive-plugin/xarchiver.tap \
             $out/libexec/thunar-archive-plugin/xarchiver.tap
         '';
       }))
@@ -37,7 +34,7 @@ in
 
   # Prevent dconf/GIO during boot HM activation (before XDG_RUNTIME_DIR) from
   # spawning gvfsd-fuse and leaving an orphaned FUSE mount at ~/.gvfs.
-  systemd.services."home-manager-${userName}".environment = {
+  systemd.services."home-manager-${config.my.user.name}".environment = {
     GIO_USE_VFS = "local";
     GVFS_DISABLE_FUSE = "1";
   };

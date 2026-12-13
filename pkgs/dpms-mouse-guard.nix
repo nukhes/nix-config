@@ -3,7 +3,6 @@
   stdenv,
   libx11,
   libxext,
-  libxscrnsaver,
   libxi,
 }:
 
@@ -24,17 +23,13 @@ stdenv.mkDerivation {
   buildInputs = [
     libx11
     libxext
-    libxscrnsaver
     libxi
   ];
 
-  makeFlags = [
-    "PREFIX=$(out)"
-    "CC=${stdenv.cc.targetPrefix}cc"
-  ];
+  makeFlags = [ "PREFIX=$(out)" ];
 
   meta = {
-    description = "Event-driven X11 daemon to disable slave pointers during DPMS/ScreenSaver";
+    description = "Event-driven X11 daemon to disable slave pointers during DPMS sleep";
     platforms = lib.platforms.linux;
     mainProgram = "dpms-mouse-guard";
   };

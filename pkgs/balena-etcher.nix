@@ -77,25 +77,21 @@ stdenv.mkDerivation (finalAttrs: {
     libxtst
   ];
 
-  unpackPhase = ''
-    dpkg -x "$src" .
-  '';
+  unpackPhase = ''dpkg -x "$src" .'';
 
   installPhase = ''
+    runHook preInstall
     mkdir -p "$out/bin" "$out/opt"
     cp -r opt/balenaEtcher "$out/opt/"
     cp -r usr/share "$out/share"
 
     substituteInPlace "$out/share/applications/balena-etcher.desktop" \
-      --replace-warn "/opt/balenaEtcher/balena-etcher" "$out/bin/balena-etcher"
+      --replace-fail "/opt/balenaEtcher/balena-etcher" "$out/bin/balena-etcher"
 
-    ln -s "$out/opt/balenaEtcher/balena-etcher" "$out/bin/balena-etcher"
-  '';
-
-  postFixup = ''
-    wrapProgram "$out/bin/balena-etcher" \
+    makeWrapper "$out/opt/balenaEtcher/balena-etcher" "$out/bin/balena-etcher" \
       --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath [ libGL ]}" \
       --add-flags "--no-sandbox"
+    runHook postInstall
   '';
 
   meta = {
