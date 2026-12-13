@@ -71,6 +71,7 @@ def parse_xenta_telemetry(packet: bytes):
 #    state file updates ($XDG_RUNTIME_DIR/peripheral-battery/<id>.state), and
 #    --on-change hooks will automatically work for the new entry.
 # ==============================================================================
+
 PROTOCOLS = [
     {
         "id": "xenta-mouse",
