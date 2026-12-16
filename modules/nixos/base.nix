@@ -15,7 +15,12 @@ in
         isNormalUser = true;
         inherit (user) group;
         shell = pkgs.zsh;
-        extraGroups = [ "networkmanager" "wheel" "video" "audio" ];
+        extraGroups = [
+          "networkmanager"
+          "wheel"
+          "video"
+          "audio"
+        ];
         openssh.authorizedKeys.keys = user.sshKeys;
       };
       groups.${user.group} = { };
@@ -66,8 +71,15 @@ in
     i18n = {
       inherit (locale) defaultLocale;
       extraLocaleSettings = lib.genAttrs [
-        "LC_ADDRESS" "LC_IDENTIFICATION" "LC_MEASUREMENT" "LC_MONETARY"
-        "LC_NAME" "LC_NUMERIC" "LC_PAPER" "LC_TELEPHONE" "LC_TIME"
+        "LC_ADDRESS"
+        "LC_IDENTIFICATION"
+        "LC_MEASUREMENT"
+        "LC_MONETARY"
+        "LC_NAME"
+        "LC_NUMERIC"
+        "LC_PAPER"
+        "LC_TELEPHONE"
+        "LC_TIME"
       ] (_: locale.extraLocale);
     };
 

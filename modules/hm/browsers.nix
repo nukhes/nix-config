@@ -15,7 +15,13 @@
       DontCheckDefaultBrowser = true;
       SearchEngines = {
         Default = "Google";
-        Remove = [ "Bing" "Amazon.com" "eBay" "Twitter" "Perplexity" ];
+        Remove = [
+          "Bing"
+          "Amazon.com"
+          "eBay"
+          "Twitter"
+          "Perplexity"
+        ];
       };
     };
 
