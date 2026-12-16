@@ -57,70 +57,38 @@
     let
       inherit (import ./lib/mkHost.nix { inherit inputs; }) mkNixosHost mkDarwinHost;
 
-      hmCore = [
-        ./modules/hm/core/base.nix
-        ./modules/hm/core/zsh.nix
-        ./modules/hm/core/git.nix
-        ./modules/hm/core/neovim.nix
-        ./modules/hm/core/zellij.nix
-        ./modules/hm/core/yazi.nix
-        ./modules/hm/core/rss.nix
-        ./modules/hm/core/media.nix
-        ./modules/hm/core/xdg-cli.nix
-        ./modules/hm/core/gpg.nix
-        ./modules/hm/core/scripts.nix
+      hmBase = [ ./modules/hm/base.nix ];
+      hmLinux = hmBase ++ [
+        ./modules/hm/desktop.nix
+        ./modules/hm/browsers.nix
+        ./modules/hm/apps.nix
       ];
-
-      hmNixos = hmCore ++ [
-        ./modules/hm/desktop/dwm.nix
-        ./modules/hm/desktop/firefox.nix
-        ./modules/hm/desktop/chrome.nix
-        ./modules/hm/desktop/zathura.nix
-        ./modules/hm/desktop/tray.nix
-        ./modules/hm/desktop/xdg-desktop.nix
-        ./modules/hm/desktop/redshift.nix
-        ./modules/hm/desktop/gtk.nix
-        ./modules/hm/apps/academic.nix
-        ./modules/hm/apps/notes.nix
-        ./modules/hm/apps/workstation.nix
-        ./modules/hm/apps/pim.nix
-        ./modules/hm/apps/syncthing.nix
-        ./modules/hm/apps/peripherals.nix
+      hmDarwin = hmBase ++ [
+        ./modules/hm/browsers.nix
+        ./modules/hm/apps.nix
       ];
     in
     {
       nixosConfigurations = {
         x99 = mkNixosHost {
           modules = [ ./hosts/x99 ];
-          hmModules = hmNixos ++ [
-            ./modules/hm/desktop/picom.nix
-            ./modules/hm/apps/gaming.nix
-            ./modules/hm/apps/llm.nix
-          ];
+          hmModules = hmLinux;
         };
 
         hackbook = mkNixosHost {
           modules = [ ./hosts/hackbook ];
-          hmModules = hmNixos ++ [
-            ./modules/hm/desktop/picom.nix
-            ./modules/hm/apps/tigervnc-client.nix
-          ];
+          hmModules = hmLinux;
         };
 
         x200 = mkNixosHost {
           modules = [ ./hosts/x200 ];
-          hmModules = hmNixos ++ [ ./modules/hm/apps/tigervnc-client.nix ];
+          hmModules = hmLinux;
         };
       };
 
       darwinConfigurations.darwin = mkDarwinHost {
         modules = [ ./hosts/darwin ];
-        hmModules = hmCore ++ [
-          ./modules/hm/desktop/firefox.nix
-          ./modules/hm/desktop/chrome.nix
-          ./modules/hm/apps/notes.nix
-          ./modules/hm/apps/workstation.nix
-        ];
+        hmModules = hmDarwin;
       };
     };
 }

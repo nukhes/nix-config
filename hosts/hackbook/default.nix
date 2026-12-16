@@ -1,14 +1,70 @@
-{ inputs, pkgs, ... }:
-
 {
-  imports = [
-    inputs.nixos-hardware.nixosModules.apple-macbook-air-6
-    ./hardware.nix
-    ./kernel.nix
-    ../../modules/nixos/profiles/laptop.nix
-    ../../modules/nixos/hardware/broadcom-wifi.nix
-  ];
+  config,
+  inputs,
+  pkgs,
+  lib,
+  ...
+}:
 
+let
+  inherit (config.my) user;
+in
+{
+  imports = [ inputs.nixos-hardware.nixosModules.apple-macbook-air-6 ];
+
+  # ---- fileSystems (antes em hosts/hackbook/hardware.nix) ----
+  fileSystems = {
+    "/" = {
+      device = "/dev/disk/by-uuid/8b2cbbf9-bdd4-44d7-93eb-e28beff5f55d";
+      fsType = "ext4";
+    };
+    "/boot" = {
+      device = "/dev/disk/by-uuid/1859-0A46";
+      fsType = "vfat";
+      options = [
+        "fmask=0077"
+        "dmask=0077"
+      ];
+    };
+  };
+
+  hardware.cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
+
+  # ---- boot/kernel (antes em hosts/hackbook/kernel.nix) ----
+  boot = {
+    loader = {
+      systemd-boot.enable = true;
+      efi.canTouchEfiVariables = true;
+    };
+    kernelPackages = lib.mkForce pkgs.linuxPackages_6_18;
+    initrd.availableKernelModules = [
+      "xhci_pci"
+      "ahci"
+      "usb_storage"
+      "usbhid"
+      "sd_mod"
+    ];
+    kernelModules = [
+      "kvm-intel"
+      "msr"
+      "applesmc"
+      "coretemp"
+    ];
+    blacklistedKernelModules = [
+      "intel_pch_thermal"
+      "intel_rapl_msr"
+      "intel_rapl_common"
+      "intel_powerclamp"
+      "thunderbolt"
+    ];
+    kernelParams = [
+      "pci=noaer"
+      "pcie_aspm=off"
+      "acpi_osi=!Darwin"
+    ];
+  };
+
+  # ---- rede e sistema ----
   networking = {
     hostName = "hackbook";
     networkmanager.wifi.powersave = false;
@@ -55,4 +111,22 @@
     max-jobs = 1;
     cores = 1;
   };
+
+  # ---- flags dos módulos NixOS (hackbook) ----
+  my.hardware.broadcomWifi = true;
+  my.hardware.laptop = true;
+  my.hardware.hidraw = true;
+  my.desktop.zoteroCompat = true;
+  my.audio.enable = true;
+  my.bluetooth.enable = true;
+
+  # ---- flags do Home Manager (hackbook) ----
+  my.desktop.dwm = true;
+  my.desktop.picom = true;
+  my.desktop.gtk = true;
+  my.desktop.redshift = true;
+  my.desktop.tray = true;
+  my.desktop.xdgDesktop = true;
+  my.desktop.zathura = true;
+  my.desktop.autolock = false;
 }
