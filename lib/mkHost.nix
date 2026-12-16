@@ -9,6 +9,19 @@ let
   secretsPath = ../secrets;
   libPath = ./.;
 
+  # Configurações Nix compartilhadas entre NixOS, nix-darwin e nix-on-droid.
+  extraSubstituters = [ "https://nix-community.cachix.org" ];
+  extraTrustedPublicKeys = [
+    "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
+  ];
+  experimentalFeatures = [
+    "nix-command"
+    "flakes"
+  ];
+  baseNixpkgsConfig = {
+    allowUnfree = true;
+  };
+
   # Módulos comuns a NixOS e Darwin (declarações de opções my + nix settings).
   commonModules = [
     ../modules/nixos/shared.nix
@@ -23,8 +36,7 @@ let
         ...
       }:
       {
-        nixpkgs.config = {
-          allowUnfree = true;
+        nixpkgs.config = baseNixpkgsConfig // {
           allowInsecurePredicate =
             pkg:
             let
@@ -37,10 +49,8 @@ let
         };
 
         nix.settings = {
-          extra-substituters = [ "https://nix-community.cachix.org" ];
-          extra-trusted-public-keys = [
-            "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
-          ];
+          extra-substituters = extraSubstituters;
+          extra-trusted-public-keys = extraTrustedPublicKeys;
           allow-import-from-derivation = false;
           use-xdg-base-directories = true;
           auto-optimise-store = lib.mkIf pkgs.stdenv.hostPlatform.isLinux true;
@@ -48,10 +58,7 @@ let
             "root"
             config.my.user.name
           ];
-          experimental-features = [
-            "nix-command"
-            "flakes"
-          ];
+          experimental-features = experimentalFeatures;
         };
       }
     )
@@ -84,9 +91,53 @@ let
       ;
   };
 
+  # Configuração única do usuário Home Manager reutilizada por NixOS, Darwin e Nix-on-Droid.
+  mkHmUserConfig =
+    {
+      config,
+      extraHmModules,
+      hmModules,
+    }:
+    {
+      imports = [
+        ../modules/nixos/shared.nix
+        {
+          my = {
+            platform = lib.mkDefault config.my.platform;
+            font = lib.mkDefault config.my.font;
+            user = lib.mkDefault config.my.user;
+            locale = lib.mkDefault config.my.locale;
+            network = lib.mkDefault config.my.network;
+            desktop = lib.mkDefault (
+              lib.filterAttrs (
+                n: _:
+                builtins.elem n [
+                  "enable"
+                  "dwm"
+                  "picom"
+                  "gtk"
+                  "redshift"
+                  "tray"
+                  "xdgDesktop"
+                  "zathura"
+                  "autolock"
+                ]
+              ) config.my.desktop
+            );
+            pim = lib.mkDefault config.my.pim;
+            workstation = lib.mkDefault config.my.workstation;
+          };
+        }
+      ]
+      ++ extraHmModules
+      ++ hmModules;
+      home.stateVersion = "26.05";
+    };
+
   mkSystem =
     {
       builder,
+      platform,
       defaultSystem,
       baseModules,
       extraHmModules ? [ ],
@@ -102,6 +153,7 @@ let
       modules =
         commonModules
         ++ baseModules
+        ++ [ { my.platform = platform; } ]
         ++ modules
         ++ [
           (
@@ -112,38 +164,8 @@ let
                 useUserPackages = true;
                 backupFileExtension = "hm-bak";
                 extraSpecialArgs = commonSpecialArgs;
-                users.${config.my.user.name} = {
-                  imports = [
-                    ../modules/nixos/shared.nix
-                    {
-                      my = {
-                        user = lib.mkDefault config.my.user;
-                        locale = lib.mkDefault config.my.locale;
-                        network = lib.mkDefault config.my.network;
-                        desktop = lib.mkDefault (
-                          lib.filterAttrs (
-                            n: _:
-                            builtins.elem n [
-                              "enable"
-                              "dwm"
-                              "picom"
-                              "gtk"
-                              "redshift"
-                              "tray"
-                              "xdgDesktop"
-                              "zathura"
-                              "autolock"
-                            ]
-                          ) config.my.desktop
-                        );
-                        pim = lib.mkDefault config.my.pim;
-                        workstation = lib.mkDefault config.my.workstation;
-                      };
-                    }
-                  ]
-                  ++ extraHmModules
-                  ++ hmModules;
-                  home.stateVersion = "26.05";
+                users.${config.my.user.name} = mkHmUserConfig {
+                  inherit config extraHmModules hmModules;
                 };
               };
             }
@@ -154,6 +176,7 @@ in
 {
   mkNixosHost = mkSystem {
     builder = lib.nixosSystem;
+    platform = "nixos";
     defaultSystem = "x86_64-linux";
     baseModules = nixosExtraModules;
     extraHmModules = [ inputs.agenix.homeManagerModules.default ];
@@ -161,8 +184,57 @@ in
 
   mkDarwinHost = mkSystem {
     builder = inputs.nix-darwin.lib.darwinSystem;
+    platform = "darwin";
     defaultSystem = "aarch64-darwin";
     baseModules = [ inputs.home-manager.darwinModules.home-manager ];
     extraHmModules = [ inputs.agenix.homeManagerModules.default ];
   };
+
+  mkDroidHost =
+    {
+      system ? "aarch64-linux",
+      modules ? [ ],
+      hmModules ? [ ],
+    }:
+    inputs.nix-on-droid.lib.nixOnDroidConfiguration {
+      pkgs = import inputs.nixpkgs {
+        inherit system;
+        config = baseNixpkgsConfig;
+        overlays = [ inputs.nix-on-droid.overlays.default ];
+      };
+      extraSpecialArgs = commonSpecialArgs;
+      home-manager-path = inputs.home-manager.outPath;
+      modules = [
+        ../modules/nixos/shared.nix
+        (
+          { config, ... }:
+          {
+            my.platform = "droid";
+
+            # nix-on-droid usa IFD em modules/user.nix para detectar uid/gid dinamicamente;
+            # por isso allow-import-from-derivation não é desativado aqui.
+            nix = {
+              substituters = extraSubstituters;
+              trustedPublicKeys = extraTrustedPublicKeys;
+              extraOptions = ''
+                experimental-features = ${lib.concatStringsSep " " experimentalFeatures}
+                use-xdg-base-directories = true
+              '';
+            };
+
+            home-manager = {
+              useGlobalPkgs = true;
+              useUserPackages = true;
+              backupFileExtension = "hm-bak";
+              extraSpecialArgs = commonSpecialArgs;
+              config = mkHmUserConfig {
+                inherit config hmModules;
+                extraHmModules = [ inputs.agenix.homeManagerModules.default ];
+              };
+            };
+          }
+        )
+      ]
+      ++ modules;
+    };
 }

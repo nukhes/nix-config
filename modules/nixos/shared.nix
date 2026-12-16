@@ -10,6 +10,26 @@ let
 in
 {
   options.my = {
+    platform = lib.mkOption {
+      type = lib.types.enum [
+        "nixos"
+        "darwin"
+        "droid"
+      ];
+      default = "nixos";
+      description = "Target host platform (set automatically by lib/mkHost.nix).";
+    };
+
+    font = {
+      nerdFont = strOpt "blex-mono" "Attribute name under pkgs.nerd-fonts for the unified font package.";
+      name = strOpt "BlexMono Nerd Font Mono" "Unified font family name (IBM Plex Mono Nerd Font) for UI, terminal, and editors.";
+      size = lib.mkOption {
+        type = lib.types.int;
+        default = 10;
+        description = "Base font size (pt) used across UI and terminal.";
+      };
+    };
+
     user = {
       name = strOpt "user" "Primary user account name.";
       group = strOpt "user" "Primary user group name.";

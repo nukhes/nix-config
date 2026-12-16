@@ -1,9 +1,14 @@
 {
+  config,
   lib,
   pkgs,
   ...
 }:
 
+let
+  hasStylix = config.stylix.enable or false;
+  fontName = config.my.font.name;
+in
 {
   programs.firefox = {
     enable = true;
@@ -176,6 +181,11 @@
       "toolkit.telemetry.updatePing.enabled" = false;
       "ui.prefersReducedMotion" = 1;
       "widget.gtk.file-manager-show-items-timeout-ms" = 5000;
+    }
+    // lib.optionalAttrs (!hasStylix) {
+      "font.name.monospace.x-western" = fontName;
+      "font.name.sans-serif.x-western" = fontName;
+      "font.name.serif.x-western" = fontName;
     };
   };
 

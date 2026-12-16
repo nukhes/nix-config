@@ -10,49 +10,7 @@ nixos configuration for pedro henrique.
 | `x200`     | thinkpad x200        | x86_64-linux   | lightweight laptop             |
 | `hackbook` | macbook (hackintosh) | x86_64-linux   | portable workstation           |
 | `darwin`   | macbook              | aarch64-darwin | macos workstation              |
-
-## structure
-
-```
-.
-├── flake.nix                    # entrypoint — auto-imports all .nix under modules/
-├── flake.lock
-├── agenix-rules.nix             # agenix key declarations
-├── secrets/                     # encrypted .age files
-├── bootstrap.sh                 # first-install script
-└── modules/
-    ├── options.nix              # flake-parts option declarations (deferredModule)
-    ├── hosts/                   # per-host nixosSystem definitions
-    │   ├── x99.nix
-    │   ├── x200.nix
-    │   ├── hackbook.nix
-    │   └── darwin.nix
-    ├── nixos/                   # system-level modules
-    │   ├── nix-settings.nix     # common nix daemon config (caches, gc, trusted-users)
-    │   ├── services.nix         # common services (ssh, pipewire, tailscale, etc.)
-    │   ├── dwm.nix              # suckless dwm session, dmenu, slock
-    │   ├── dwm.pkg.nix          # local dwm build from bin/dwm (callPackage)
-    │   ├── user.nix             # user account, home-manager bootstrap
-    │   ├── desktop.nix          # gui packages (thunar, dconf, virtualbox)
-    │   ├── power-tweaks.nix     # laptop power management (tlp, powertop)
-    │   ├── x99.nix              # x99-specific (xrandr, cpu governor)
-    │   ├── x99-vfio.nix         # single gpu passthrough & libvirt hooks (x99 only)
-    │   ├── x200.nix             # x200-specific (thinkfan, zram, journald)
-    │   ├── hackbook.nix         # hackbook-specific (mbpfan, prochot)
-    │   ├── *-hardware.pkg.nix   # hardware-configuration (callPackage, excluded from auto-import)
-    │   └── *-kernel.nix         # per-host kernel config
-    └── hm/                      # home-manager modules
-        ├── base.nix             # common hm packages and dotfiles
-        └── ...                  # per-app modules (neovim, firefox, dwm, sxhkd, etc.)
-```
-
-the flake uses `flake-parts` with a recursive auto-importer. every `.nix` file under
-`modules/` is imported automatically, except files matching `*.pkg.nix` (those are
-consumed via `callPackage` / direct import inside other modules).
-
-host-specific config is wired through `deferredModule` options declared in `options.nix`
-(e.g. `nixos.modules.x200`, `nixos.modules.common`), then referenced in each host
-definition under `modules/hosts/`.
+| `droid`    | android (nix-on-droid) | aarch64-linux | android/termux cli environment |
 
 ## bootstrap (fresh install)
 
@@ -65,11 +23,27 @@ sh -c "$(curl -sSL https://raw.githubusercontent.com/nukhes/nix-config/refs/head
 
 this clones the repo to `~/src/nix-config` and runs `nixos-rebuild switch --flake .#$(hostname)`.
 
+### android (nix-on-droid — fresh apk setup)
+
+1. install the [Nix-on-Droid](https://f-droid.org/packages/com.termux.nix) apk from F-Droid, open the app, and wait for the initial bootstrap to finish.
+2. tap **Acquire wakelock** in the Nix-on-Droid notification so Android does not suspend the build.
+3. run the bootstrap script (no `curl` or `git` required):
+
+```bash
+nix --extra-experimental-features 'nix-command flakes' run nixpkgs#curl -- -sSL \
+  https://raw.githubusercontent.com/nukhes/nix-config/refs/heads/master/bootstrap.sh | bash
+```
+
+4. close and reopen the Nix-on-Droid app to enter `zsh` with `BlexMono Nerd Font Mono` and the `Ayu Dark` palette.
+5. to unlock `rclone`, `GEMINI_API_KEY`, and `NVIDIA_API_KEY` via `agenix`, place your personal SSH key at `~/.ssh/id_ed25519` (`chmod 700 ~/.ssh && chmod 600 ~/.ssh/id_ed25519`) and run `agenix-decrypt` (or `rebuild`).
+
 ## local rebuild
 
 ```bash
 cd ~/src/nix-config
 sudo nixos-rebuild switch --flake .#$(hostname)
+# or on android (nix-on-droid):
+nix-on-droid switch --flake .#droid
 ```
 
 ## windows 11 vfio vm (arcgis pro)

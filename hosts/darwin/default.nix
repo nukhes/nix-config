@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, pkgs, ... }:
 
 let
   userName = config.my.user.name;
@@ -8,6 +8,8 @@ in
     name = "pedro";
     group = "staff";
   };
+
+  fonts.packages = [ pkgs.nerd-fonts.${config.my.font.nerdFont} ];
 
   system = {
     primaryUser = userName;

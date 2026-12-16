@@ -1,5 +1,5 @@
 {
-  description = "Suckless multi-host NixOS & nix-darwin configuration";
+  description = "Suckless multi-host NixOS, nix-darwin & nix-on-droid configuration";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
@@ -50,20 +50,33 @@
       url = "github:nix-darwin/nix-darwin";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    nix-on-droid = {
+      url = "github:nix-community/nix-on-droid";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
   };
 
   outputs =
     inputs:
     let
-      inherit (import ./lib/mkHost.nix { inherit inputs; }) mkNixosHost mkDarwinHost;
+      inherit (import ./lib/mkHost.nix { inherit inputs; })
+        mkNixosHost
+        mkDarwinHost
+        mkDroidHost
+        ;
 
-      hmBase = [ ./modules/hm/base.nix ];
-      hmLinux = hmBase ++ [
+      hmCli = [
+        ./modules/hm/base.nix
+        ./modules/hm/cli-apps.nix
+      ];
+      hmLinux = hmCli ++ [
         ./modules/hm/desktop.nix
         ./modules/hm/browsers.nix
         ./modules/hm/apps.nix
       ];
-      hmDarwin = hmBase ++ [
+      hmDarwin = hmCli ++ [
         ./modules/hm/browsers.nix
         ./modules/hm/apps.nix
       ];
@@ -90,5 +103,17 @@
         modules = [ ./hosts/darwin ];
         hmModules = hmDarwin;
       };
+
+      nixOnDroidConfigurations =
+        let
+          droid = mkDroidHost {
+            modules = [ ./hosts/droid ];
+            hmModules = hmCli;
+          };
+        in
+        {
+          default = droid;
+          inherit droid;
+        };
     };
 }
