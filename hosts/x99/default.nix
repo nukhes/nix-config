@@ -188,10 +188,13 @@ in
   my.hardware.x11dwm = true;
   my.audio.enable = true;
   my.bluetooth.enable = true;
+  my.desktop.thunar = true;
   my.desktop.tigervnc = true;
   my.desktop.sunshine = true;
+  my.dev.ollama = true;
   my.dev.gaming = true;
   my.dev.artcraft = true;
+  my.dev.flatpak = true;
   my.desktop.virtualization = true;
   my.desktop.zoteroCompat = true;
   my.workstation.enableQgis = true;

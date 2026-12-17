@@ -167,8 +167,11 @@ in
   my.hardware.inputLeap = true;
   my.inputLeap.role = "client";
   my.hardware.keyboard = true;
+  my.hardware.x11dwm = true;
   my.hardware.hidraw = true;
+  my.desktop.thunar = true;
   my.desktop.zoteroCompat = true;
+  my.dev.flatpak = true;
   my.audio.enable = true;
   my.workstation.enableZed = false;
   my.pim.rcloneCacheMaxSize = "10G";

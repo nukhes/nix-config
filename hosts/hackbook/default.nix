@@ -115,8 +115,11 @@ in
   # ---- flags dos módulos NixOS (hackbook) ----
   my.hardware.broadcomWifi = true;
   my.hardware.laptop = true;
+  my.hardware.x11dwm = true;
   my.hardware.hidraw = true;
+  my.desktop.thunar = true;
   my.desktop.zoteroCompat = true;
+  my.dev.flatpak = true;
   my.audio.enable = true;
   my.bluetooth.enable = true;
 

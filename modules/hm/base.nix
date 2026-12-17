@@ -105,6 +105,7 @@ lib.mkMerge [
       CONTINUE_GLOBAL_DIR = "${config.xdg.configHome}/continue";
       COPILOT_HOME = "${config.xdg.configHome}/copilot";
     };
+    xdg.enable = true;
     home.preferXdgDirectories = true;
     home.packages = [
       pkgs.eza

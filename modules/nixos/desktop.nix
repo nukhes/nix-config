@@ -157,130 +157,130 @@ in
     };
   };
 
-  config = {
-  }
-  // lib.mkIf cfg.thunar {
-    services = {
-      udisks2.enable = true;
-      gvfs.enable = true;
-      tumbler.enable = true;
-    };
-    programs.thunar = {
-      enable = true;
-      plugins = [
-        (pkgs.thunar-archive-plugin.overrideAttrs (old: {
-          postInstall = (old.postInstall or "") + ''
-            ln -s ${pkgs.xarchiver}/libexec/thunar-archive-plugin/xarchiver.tap \
-              $out/libexec/thunar-archive-plugin/xarchiver.tap
-          '';
-        }))
-        pkgs.thunar-volman
-      ];
-    };
-    systemd.user.units."thunar.service" = {
-      overrideStrategy = "asDropin";
-      wantedBy = [ "graphical-session.target" ];
-      text = ''
-        [Unit]
-        After=graphical-session.target
-        PartOf=graphical-session.target
-      '';
-    };
-    systemd.services."home-manager-${config.my.user.name}".environment = {
-      GIO_USE_VFS = "local";
-      GVFS_DISABLE_FUSE = "1";
-    };
-    environment.systemPackages = [ pkgs.xarchiver ];
-  }
-  // lib.mkIf cfg.tigervnc {
-    environment.systemPackages = [
-      pkgs.tigervnc
-      x99ResTools
-    ];
-    systemd.user.services.x0vncserver = {
-      description = "TigerVNC X0VNCServer (Direct X11 Display Sharing)";
-      partOf = [ "graphical-session.target" ];
-      after = [ "graphical-session.target" ];
-      wantedBy = [ "graphical-session.target" ];
-      serviceConfig = {
-        ExecStart = lib.getExe x0vncserverRunner;
-        Restart = "on-failure";
-        RestartSec = 3;
+  config = lib.mkMerge [
+    (lib.mkIf cfg.thunar {
+      services = {
+        udisks2.enable = true;
+        gvfs.enable = true;
+        tumbler.enable = true;
       };
-    };
-  }
-  // lib.mkIf cfg.virtualization {
-    virtualisation = {
-      virtualbox.host.enable = true;
-      docker.enable = true;
-      libvirtd = {
+      programs.thunar = {
         enable = true;
-        qemu.swtpm.enable = true;
-      };
-      spiceUSBRedirection.enable = true;
-    };
-    users.users.${user.name}.extraGroups = [
-      "docker"
-      "libvirtd"
-      "kvm"
-      "vboxusers"
-    ];
-    environment.systemPackages = [
-      pkgs.distrobox
-      pkgs.quickemu
-      pkgs.quickgui
-      pkgs.gnome-boxes
-      pkgs.dnsmasq
-      pkgs.phodav
-    ];
-  }
-  // lib.mkIf cfg.sunshine {
-    services.sunshine = {
-      enable = true;
-      autoStart = true;
-      capSysAdmin = true;
-      openFirewall = true;
-      package = pkgs.sunshine.override { cudaSupport = true; };
-      settings = {
-        sunshine_name = config.networking.hostName;
-        encoder = "nvenc";
-        min_fps_factor = 1;
-        min_threads = 2;
-        nv_preset = "p4";
-        nv_tune = "ull";
-        nv_rc = "cbr";
-        audio_sink = "auto";
-        channels = 2;
-        min_log_level = "info";
-      };
-      applications = {
-        env.PATH = "$(PATH):$(HOME)/.local/bin";
-        apps = [
-          {
-            name = "Desktop";
-            image-path = "desktop.png";
-            auto-detach = "true";
-            prep-cmd = prepCmd;
-          }
-          {
-            name = "Steam Big Picture";
-            detached = [ "${lib.getExe pkgs.steam} -bigpicture" ];
-            image-path = "steam.png";
-            auto-detach = "true";
-            prep-cmd = prepCmd;
-          }
+        plugins = [
+          (pkgs.thunar-archive-plugin.overrideAttrs (old: {
+            postInstall = (old.postInstall or "") + ''
+              ln -s ${pkgs.xarchiver}/libexec/thunar-archive-plugin/xarchiver.tap \
+                $out/libexec/thunar-archive-plugin/xarchiver.tap
+            '';
+          }))
+          pkgs.thunar-volman
         ];
       };
-    };
-    systemd.user.services.sunshine.wants = lib.mkForce [ ];
-    users.users.${user.name}.extraGroups = [
-      "uinput"
-      "input"
-    ];
-  }
-  // lib.mkIf cfg.zoteroCompat {
-    my.permittedInsecurePackages = [
-      "firefox-esr-140-bin-unwrapped-140.17.0esr"
-    ];
-  };
+      systemd.user.units."thunar.service" = {
+        overrideStrategy = "asDropin";
+        wantedBy = [ "graphical-session.target" ];
+        text = ''
+          [Unit]
+          After=graphical-session.target
+          PartOf=graphical-session.target
+        '';
+      };
+      systemd.services."home-manager-${config.my.user.name}".environment = {
+        GIO_USE_VFS = "local";
+        GVFS_DISABLE_FUSE = "1";
+      };
+      environment.systemPackages = [ pkgs.xarchiver ];
+    })
+    (lib.mkIf cfg.tigervnc {
+      environment.systemPackages = [
+        pkgs.tigervnc
+        x99ResTools
+      ];
+      systemd.user.services.x0vncserver = {
+        description = "TigerVNC X0VNCServer (Direct X11 Display Sharing)";
+        partOf = [ "graphical-session.target" ];
+        after = [ "graphical-session.target" ];
+        wantedBy = [ "graphical-session.target" ];
+        serviceConfig = {
+          ExecStart = lib.getExe x0vncserverRunner;
+          Restart = "on-failure";
+          RestartSec = 3;
+        };
+      };
+    })
+    (lib.mkIf cfg.virtualization {
+      virtualisation = {
+        virtualbox.host.enable = true;
+        docker.enable = true;
+        libvirtd = {
+          enable = true;
+          qemu.swtpm.enable = true;
+        };
+        spiceUSBRedirection.enable = true;
+      };
+      users.users.${user.name}.extraGroups = [
+        "docker"
+        "libvirtd"
+        "kvm"
+        "vboxusers"
+      ];
+      environment.systemPackages = [
+        pkgs.distrobox
+        pkgs.quickemu
+        pkgs.quickgui
+        pkgs.gnome-boxes
+        pkgs.dnsmasq
+        pkgs.phodav
+      ];
+    })
+    (lib.mkIf cfg.sunshine {
+      services.sunshine = {
+        enable = true;
+        autoStart = true;
+        capSysAdmin = true;
+        openFirewall = true;
+        package = pkgs.sunshine.override { cudaSupport = true; };
+        settings = {
+          sunshine_name = config.networking.hostName;
+          encoder = "nvenc";
+          min_fps_factor = 1;
+          min_threads = 2;
+          nv_preset = "p4";
+          nv_tune = "ull";
+          nv_rc = "cbr";
+          audio_sink = "auto";
+          channels = 2;
+          min_log_level = "info";
+        };
+        applications = {
+          env.PATH = "$(PATH):$(HOME)/.local/bin";
+          apps = [
+            {
+              name = "Desktop";
+              image-path = "desktop.png";
+              auto-detach = "true";
+              prep-cmd = prepCmd;
+            }
+            {
+              name = "Steam Big Picture";
+              detached = [ "${lib.getExe pkgs.steam} -bigpicture" ];
+              image-path = "steam.png";
+              auto-detach = "true";
+              prep-cmd = prepCmd;
+            }
+          ];
+        };
+      };
+      systemd.user.services.sunshine.wants = lib.mkForce [ ];
+      users.users.${user.name}.extraGroups = [
+        "uinput"
+        "input"
+      ];
+    })
+    (lib.mkIf cfg.zoteroCompat {
+      my.permittedInsecurePackages = [
+        "firefox-esr-140-bin-unwrapped-140.17.0esr"
+      ];
+    })
+  ];
 }

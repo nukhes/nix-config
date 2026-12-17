@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ config, lib, ... }:
 
 {
   options.my.bluetooth.enable = lib.mkOption {
@@ -7,7 +7,7 @@
     description = "Ativa Bluetooth, Blueman e power-on-boot.";
   };
 
-  config = {
+  config = lib.mkIf config.my.bluetooth.enable {
     hardware.bluetooth = {
       enable = lib.mkDefault true;
       powerOnBoot = lib.mkDefault true;

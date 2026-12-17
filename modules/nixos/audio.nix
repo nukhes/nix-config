@@ -1,4 +1,9 @@
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   options.my.audio.enable = lib.mkOption {
@@ -7,7 +12,7 @@
     description = "Ativa PipeWire, PulseAudio e pavucontrol.";
   };
 
-  config = {
+  config = lib.mkIf config.my.audio.enable {
     services.pipewire = {
       enable = true;
       alsa = {

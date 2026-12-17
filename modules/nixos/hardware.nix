@@ -147,12 +147,16 @@ let
         import fcntl
         import pathlib
         import sys
+
+
         def disable_dev(dev: str) -> None:
             try:
                 with open(dev, "rb+") as d:
                     fcntl.ioctl(d, 0xC02A4806, b"\x0a" + b"\x00" * 41)
             except OSError:
                 pass
+
+
         if len(sys.argv) > 1:
             for dev in sys.argv[1:]:
                 disable_dev(dev)
@@ -400,224 +404,224 @@ in
     };
   };
 
-  config = {
-    networking.firewall.allowedTCPPorts = lib.mkIf (cfg.inputLeap && isServer) [ leapCfg.port ];
-  }
-  // lib.mkIf (cfg.inputLeap && isServer) {
-    systemd.user.services.input-leap-server =
-      mkService "Input Leap KVM Server"
-        "${pkgs.input-leap}/bin/input-leaps -f --no-tray --disable-crypto --address :${toString leapCfg.port} --name ${hostName} --config ${serverConf}"
-        2;
-    systemd.user.services.input-leap-tray =
-      mkService "Input Leap dynamic tray toggle" (lib.getExe inputLeapTray)
-        5;
-  }
-  // lib.mkIf (cfg.inputLeap && !isServer) {
-    systemd.user.services.input-leap-client =
-      mkService "Input Leap KVM Client"
-        "${pkgs.input-leap}/bin/input-leapc -f --no-tray --disable-crypto --name ${hostName} ${leapCfg.serverHost}:${toString leapCfg.port}"
-        2;
-  }
-  // lib.mkIf cfg.nvidiaMaxwell {
-    services.xserver = {
-      videoDrivers = [ "nvidia" ];
-      deviceSection = ''Option "ModeValidation" "AllowNonEdidModes"'';
-    };
-    hardware = {
-      graphics = {
-        enable = true;
-        extraPackages = [ pkgs.nvidia-vaapi-driver ];
+  config = lib.mkMerge [
+    (lib.mkIf (cfg.inputLeap && isServer) {
+      networking.firewall.allowedTCPPorts = [ leapCfg.port ];
+      systemd.user.services.input-leap-server =
+        mkService "Input Leap KVM Server"
+          "${pkgs.input-leap}/bin/input-leaps -f --no-tray --disable-crypto --address :${toString leapCfg.port} --name ${hostName} --config ${serverConf}"
+          2;
+      systemd.user.services.input-leap-tray =
+        mkService "Input Leap dynamic tray toggle" (lib.getExe inputLeapTray)
+          5;
+    })
+    (lib.mkIf (cfg.inputLeap && !isServer) {
+      systemd.user.services.input-leap-client =
+        mkService "Input Leap KVM Client"
+          "${pkgs.input-leap}/bin/input-leapc -f --no-tray --disable-crypto --name ${hostName} ${leapCfg.serverHost}:${toString leapCfg.port}"
+          2;
+    })
+    (lib.mkIf cfg.nvidiaMaxwell {
+      services.xserver = {
+        videoDrivers = [ "nvidia" ];
+        deviceSection = ''Option "ModeValidation" "AllowNonEdidModes"'';
       };
-      nvidia = {
-        package = config.boot.kernelPackages.nvidiaPackages.legacy_580;
-        modesetting.enable = true;
-        open = false;
-      };
-    };
-    boot = {
-      kernelParams = [
-        "pcie_aspm=off"
-        "nvidia.NVreg_EnableGpuFirmware=0"
-      ];
-      extraModprobeConfig = ''options nvidia NVreg_RegistryDwords="PowerMizerEnable=0x1; PerfLevelSrc=0x2222; PowerMizerLevel=0x1; PowerMizerDefault=0x1; PowerMizerDefaultAC=0x1"'';
-    };
-    environment = {
-      variables.__GLX_VENDOR_LIBRARY_NAME = "nvidia";
-      systemPackages = [
-        pkgs.nvtopPackages.nvidia
-        pkgs.mesa-demos
-        pkgs.vulkan-tools
-      ];
-    };
-  }
-  // lib.mkIf cfg.rgb {
-    environment.systemPackages = [ rgbOffSinoWealth ];
-    services.udev.extraRules = ''
-      ACTION=="add", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="258a", ATTRS{idProduct}=="013b", GROUP="input", MODE="0660", RUN+="${rgbOffSinoWealth}/bin/rgb-off-sino-wealth $env{DEVNAME}"
-    '';
-  }
-  // lib.mkIf cfg.keyboard {
-    console.useXkbConfig = true;
-    services = {
-      xserver = {
-        autoRepeatDelay = 200;
-        autoRepeatInterval = 35;
-        xkb = {
-          layout = "us";
-          variant = "intl";
+      hardware = {
+        graphics = {
+          enable = true;
+          extraPackages = [ pkgs.nvidia-vaapi-driver ];
+        };
+        nvidia = {
+          package = config.boot.kernelPackages.nvidiaPackages.legacy_580;
+          modesetting.enable = true;
+          open = false;
         };
       };
-      keyd = {
-        enable = true;
-        keyboards.default = {
-          ids = [ "*" ];
-          settings = {
-            main = {
-              capslock = "overload(control, esc)";
-              space = "overload(nav, space)";
-            }
-            // homeRowMods;
-            nav = {
-              h = "left";
-              j = "down";
-              k = "up";
-              l = "right";
-              u = "pageup";
-              d = "pagedown";
-              "0" = "home";
-              "4" = "end";
-              q = "'";
-              w = "~";
-              e = "^";
-              r = "`";
+      boot = {
+        kernelParams = [
+          "pcie_aspm=off"
+          "nvidia.NVreg_EnableGpuFirmware=0"
+        ];
+        extraModprobeConfig = ''options nvidia NVreg_RegistryDwords="PowerMizerEnable=0x1; PerfLevelSrc=0x2222; PowerMizerLevel=0x1; PowerMizerDefault=0x1; PowerMizerDefaultAC=0x1"'';
+      };
+      environment = {
+        variables.__GLX_VENDOR_LIBRARY_NAME = "nvidia";
+        systemPackages = [
+          pkgs.nvtopPackages.nvidia
+          pkgs.mesa-demos
+          pkgs.vulkan-tools
+        ];
+      };
+    })
+    (lib.mkIf cfg.rgb {
+      environment.systemPackages = [ rgbOffSinoWealth ];
+      services.udev.extraRules = ''
+        ACTION=="add", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="258a", ATTRS{idProduct}=="013b", GROUP="input", MODE="0660", RUN+="${rgbOffSinoWealth}/bin/rgb-off-sino-wealth $env{DEVNAME}"
+      '';
+    })
+    (lib.mkIf cfg.keyboard {
+      console.useXkbConfig = true;
+      services = {
+        xserver = {
+          autoRepeatDelay = 200;
+          autoRepeatInterval = 35;
+          xkb = {
+            layout = "us";
+            variant = "intl";
+          };
+        };
+        keyd = {
+          enable = true;
+          keyboards.default = {
+            ids = [ "*" ];
+            settings = {
+              main = {
+                capslock = "overload(control, esc)";
+                space = "overload(nav, space)";
+              }
+              // homeRowMods;
+              nav = {
+                h = "left";
+                j = "down";
+                k = "up";
+                l = "right";
+                u = "pageup";
+                d = "pagedown";
+                "0" = "home";
+                "4" = "end";
+                q = "'";
+                w = "~";
+                e = "^";
+                r = "`";
+              };
             };
           };
         };
       };
-    };
-  }
-  // lib.mkIf cfg.laptop {
-    my.hardware.wifi = true;
-    boot = {
-      kernelParams = [
-        "mem_sleep_default=deep"
-        "quiet"
-        "loglevel=3"
-        "rd.systemd.show_status=false"
-        "rd.udev.log_level=3"
-        "udev.log_priority=3"
-        "vt.global_cursor_default=0"
-      ];
-      consoleLogLevel = lib.mkDefault 3;
-    };
-    age.secrets.eduroam = lib.mkIf (builtins.pathExists eduroamSecret) {
-      file = eduroamSecret;
-      path = "/etc/NetworkManager/system-connections/eduroam.nmconnection";
-      mode = "0600";
-      symlink = false;
-    };
-    powerManagement.enable = true;
-    services.logind.settings.Login = mkDefaults {
-      HandleLidSwitch = "suspend";
-      HandleLidSwitchExternalPower = "lock";
-    };
-    services.journald.settings.Journal = mkDefaults {
-      Storage = "volatile";
-      RuntimeMaxUse = "16M";
-      RuntimeMaxFileSize = "2M";
-      MaxLevelStore = "warning";
-      MaxLevelSyslog = "warning";
-      MaxLevelKMsg = "err";
-      MaxLevelConsole = "err";
-      MaxLevelWall = "crit";
-      Compress = "no";
-      ForwardToSyslog = "no";
-      ForwardToKMsg = "no";
-      ForwardToConsole = "no";
-      ForwardToWall = "no";
-    };
-    services.tlp = {
-      enable = lib.mkDefault true;
-      settings = mkDefaults {
-        CPU_SCALING_GOVERNOR_ON_AC = "performance";
-        CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
-        CPU_ENERGY_PERF_POLICY_ON_AC = "performance";
-        CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
+    })
+    (lib.mkIf cfg.laptop {
+      my.hardware.wifi = true;
+      boot = {
+        kernelParams = [
+          "mem_sleep_default=deep"
+          "quiet"
+          "loglevel=3"
+          "rd.systemd.show_status=false"
+          "rd.udev.log_level=3"
+          "udev.log_priority=3"
+          "vt.global_cursor_default=0"
+        ];
+        consoleLogLevel = lib.mkDefault 3;
       };
-    };
-    environment.systemPackages = [ pkgs.powertop ];
-  }
-  // lib.mkIf cfg.x11dwm {
-    services = {
-      displayManager.ly = {
-        enable = true;
-        settings.xauthority_path = "/run/user/$USER_ID/Xauthority";
+      age.secrets.eduroam = lib.mkIf (builtins.pathExists eduroamSecret) {
+        file = eduroamSecret;
+        path = "/etc/NetworkManager/system-connections/eduroam.nmconnection";
+        mode = "0600";
+        symlink = false;
       };
-      xserver = {
-        enable = true;
-        windowManager.dwm = {
-          enable = true;
-          package = dwmPkg;
+      powerManagement.enable = true;
+      services.logind.settings.Login = mkDefaults {
+        HandleLidSwitch = "suspend";
+        HandleLidSwitchExternalPower = "lock";
+      };
+      services.journald.settings.Journal = mkDefaults {
+        Storage = "volatile";
+        RuntimeMaxUse = "16M";
+        RuntimeMaxFileSize = "2M";
+        MaxLevelStore = "warning";
+        MaxLevelSyslog = "warning";
+        MaxLevelKMsg = "err";
+        MaxLevelConsole = "err";
+        MaxLevelWall = "crit";
+        Compress = "no";
+        ForwardToSyslog = "no";
+        ForwardToKMsg = "no";
+        ForwardToConsole = "no";
+        ForwardToWall = "no";
+      };
+      services.tlp = {
+        enable = lib.mkDefault true;
+        settings = mkDefaults {
+          CPU_SCALING_GOVERNOR_ON_AC = "performance";
+          CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
+          CPU_ENERGY_PERF_POLICY_ON_AC = "performance";
+          CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
         };
-        displayManager.sessionCommands = ''
-          ${pkgs.systemd}/bin/systemctl --user stop nixos-fake-graphical-session.target graphical-session.target 2>/dev/null || true
-          ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd --all || true
-          xresources="''${XDG_CONFIG_HOME:-$HOME/.config}/X11/Xresources"
-          [ -r "$xresources" ] && ${pkgs.xrdb}/bin/xrdb -merge "$xresources"
-          ${pkgs.xsetroot}/bin/xsetroot -cursor_name left_ptr
-        '';
       };
-    };
-    xdg.portal = {
-      enable = true;
-      config.common.default = "gtk";
-      extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
-    };
-    programs = {
-      slock.enable = true;
-      dconf.enable = true;
-    };
-    systemd.user.services.polkit-gnome-authentication-agent-1 = {
-      description = "Polkit GNOME Authentication Agent";
-      wantedBy = [ "graphical-session.target" ];
-      partOf = [ "graphical-session.target" ];
-      after = [ "graphical-session.target" ];
-      serviceConfig = {
-        ExecStart = "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1";
-        Restart = "on-failure";
-        RestartSec = 1;
-        TimeoutStopSec = 10;
+      environment.systemPackages = [ pkgs.powertop ];
+    })
+    (lib.mkIf cfg.x11dwm {
+      services = {
+        displayManager.ly = {
+          enable = true;
+          settings.xauthority_path = "/run/user/$USER_ID/Xauthority";
+        };
+        xserver = {
+          enable = true;
+          windowManager.dwm = {
+            enable = true;
+            package = dwmPkg;
+          };
+          displayManager.sessionCommands = ''
+            ${pkgs.systemd}/bin/systemctl --user stop nixos-fake-graphical-session.target graphical-session.target 2>/dev/null || true
+            ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd --all || true
+            xresources="''${XDG_CONFIG_HOME:-$HOME/.config}/X11/Xresources"
+            [ -r "$xresources" ] && ${pkgs.xrdb}/bin/xrdb -merge "$xresources"
+            ${pkgs.xsetroot}/bin/xsetroot -cursor_name left_ptr
+          '';
+        };
       };
-    };
-    environment = {
-      pathsToLink = [ "/share/icons" ];
-      systemPackages = [
-        pkgs.dmenu
-        stPkg
-        pkgs.xsetroot
-        pkgs.gparted
-        pkgs.hicolor-icon-theme
-        pkgs.gnome-themes-extra
-      ];
-    };
-  }
-  // lib.mkIf cfg.hidraw {
-    services.udev.extraRules = ''
-      KERNEL=="hidraw*", SUBSYSTEM=="hidraw", MODE="0666", TAG+="uaccess"
-    '';
-  }
-  // lib.mkIf cfg.broadcomWifi {
-    my.permittedInsecureNames = [ "broadcom-sta" ];
-    boot = {
-      extraModulePackages = [ config.boot.kernelPackages.broadcom_sta ];
-      blacklistedKernelModules = [
-        "b43"
-        "bcma"
-        "ssb"
-        "brcmsmac"
-      ];
-      kernelModules = [ "wl" ];
-      extraModprobeConfig = "options wl use_msi=0";
-    };
-  };
+      xdg.portal = {
+        enable = true;
+        config.common.default = "gtk";
+        extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
+      };
+      programs = {
+        slock.enable = true;
+        dconf.enable = true;
+      };
+      systemd.user.services.polkit-gnome-authentication-agent-1 = {
+        description = "Polkit GNOME Authentication Agent";
+        wantedBy = [ "graphical-session.target" ];
+        partOf = [ "graphical-session.target" ];
+        after = [ "graphical-session.target" ];
+        serviceConfig = {
+          ExecStart = "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1";
+          Restart = "on-failure";
+          RestartSec = 1;
+          TimeoutStopSec = 10;
+        };
+      };
+      environment = {
+        pathsToLink = [ "/share/icons" ];
+        systemPackages = [
+          pkgs.dmenu
+          stPkg
+          pkgs.xsetroot
+          pkgs.gparted
+          pkgs.hicolor-icon-theme
+          pkgs.gnome-themes-extra
+        ];
+      };
+    })
+    (lib.mkIf cfg.hidraw {
+      services.udev.extraRules = ''
+        KERNEL=="hidraw*", SUBSYSTEM=="hidraw", MODE="0666", TAG+="uaccess"
+      '';
+    })
+    (lib.mkIf cfg.broadcomWifi {
+      my.permittedInsecureNames = [ "broadcom-sta" ];
+      boot = {
+        extraModulePackages = [ config.boot.kernelPackages.broadcom_sta ];
+        blacklistedKernelModules = [
+          "b43"
+          "bcma"
+          "ssb"
+          "brcmsmac"
+        ];
+        kernelModules = [ "wl" ];
+        extraModprobeConfig = "options wl use_msi=0";
+      };
+    })
+  ];
 }
