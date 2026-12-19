@@ -13,7 +13,7 @@ let
   x11Env = ''
     export DISPLAY="''${DISPLAY:-:0}"
     uid="$(id -u)"
-    for f in "''${XAUTHORITY:-}" "/run/user/$uid/Xauthority" "/run/user/$uid/lyxauth" "$HOME/.Xauthority"; do
+    for f in "''${XAUTHORITY:-}" "/run/user/$uid/Xauthority" "$HOME/.Xauthority"; do
       if [ -n "$f" ] && [ -r "$f" ]; then
         export XAUTHORITY="$f"
         break

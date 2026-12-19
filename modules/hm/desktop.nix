@@ -163,6 +163,13 @@ in
 
       # autolock disabled; lock-screen is manual only (mod+shift+l in dwm)
 
+      programs.zsh.profileExtra = lib.mkIf (os.my.hardware.x11dwm or false) ''
+        if [[ -z "''${DISPLAY:-}" && "''${XDG_VTNR:-}" == "1" ]]; then
+          export XAUTHORITY="''${XDG_RUNTIME_DIR:-/tmp}/Xauthority"
+          exec startx
+        fi
+      '';
+
       systemd.user.services.status = {
         Unit = {
           Description = "x11 status for dwm";
@@ -364,17 +371,18 @@ in
           page-h-padding = 2;
           database = "sqlite";
           continuous-hist-save = true;
-          smooth-scroll = true;
           scroll-step = 50;
         };
         mappings = {
           "<C-l>" = "feedkeys \":blist \"";
           "<C-j>" = "feedkeys \":bjump \"";
           "<C-m>" = "feedkeys \":bmark \"";
-          j = "feedkeys \"<C-Down>\"";
-          k = "feedkeys \"<C-Up>\"";
-          "<Down>" = "feedkeys \"<C-Down>\"";
-          "<Up>" = "feedkeys \"<C-Up>\"";
+          j = "scroll smooth-down";
+          k = "scroll smooth-up";
+          "<Down>" = "scroll smooth-down";
+          "<Up>" = "scroll smooth-up";
+          "<Space>" = "scroll smooth-down";
+          "<S-Space>" = "scroll smooth-up";
         };
       };
     })

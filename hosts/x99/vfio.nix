@@ -82,7 +82,8 @@ let
         [ -e /sys/bus/pci/drivers/snd_hda_intel/bind ] \
           && printf '%s\n' "${gpu.audio}" > /sys/bus/pci/drivers/snd_hda_intel/bind 2>/dev/null || true
         set_console 1 bind
-        systemctl start display-manager.service || true
+        rm -f /run/agetty.autologged
+        systemctl start getty@tty1.service || true
         if [ -f "${runDir}/ollama-was-active" ]; then
           rm -f "${runDir}/ollama-was-active"
           systemctl start ollama.service 2>/dev/null || true
@@ -110,7 +111,12 @@ let
           rm -f "${runDir}/ollama-was-active"
         fi
 
-        systemctl stop display-manager.service || true
+        systemctl stop getty@tty1.service 2>/dev/null || true
+        while read -r sid _; do
+          if [ "$(loginctl show-session "$sid" -p TTY --value 2>/dev/null || true)" = "tty1" ]; then
+            loginctl terminate-session "$sid" 2>/dev/null || true
+          fi
+        done < <(loginctl list-sessions --no-legend 2>/dev/null || true)
         trap 'printf "error in prepare: restoring host gpu...\n" >&2; restore_gpu || true' ERR
         sleep 2
         set_console 0 unbind
@@ -327,6 +333,7 @@ in
     kernelParams = [
       "intel_iommu=on"
       "iommu=pt"
+      "pcie_acs_override=downstream,multifunction"
       "usbcore.autosuspend=-1"
       "kvm.ignore_msrs=1"
       "kvm.report_ignored_msrs=0"

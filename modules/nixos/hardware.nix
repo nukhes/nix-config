@@ -186,6 +186,15 @@ let
 
   # ---------- x11-dwm ----------
   sucklessPkgs = config.my.suckless.packages;
+  fontconfig = config.fonts.fontconfig;
+  xresourcesXft = pkgs.writeText "Xresources-Xft" ''
+    Xft.antialias: ${if fontconfig.antialias then "1" else "0"}
+    Xft.rgba: ${fontconfig.subpixel.rgba}
+    Xft.lcdfilter: lcd${fontconfig.subpixel.lcdfilter}
+    Xft.hinting: ${if fontconfig.hinting.enable then "1" else "0"}
+    Xft.autohint: ${if fontconfig.hinting.autohint then "1" else "0"}
+    Xft.hintstyle: ${fontconfig.hinting.style}
+  '';
 in
 {
   options.my.hardware = {
@@ -222,7 +231,7 @@ in
     x11dwm = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "enable x11, ly, dwm, st, dmenu, and slock";
+      description = "enable x11, tty1 autologin, startx, dwm, st, dmenu, and slock";
     };
     hidraw = lib.mkOption {
       type = lib.types.bool;
@@ -417,23 +426,49 @@ in
     })
     (lib.mkIf cfg.x11dwm {
       services = {
-        displayManager.ly = {
-          enable = true;
-          settings.xauthority_path = "/run/user/$USER_ID/Xauthority";
+        getty = {
+          autologinUser = config.my.user.name;
+          autologinOnce = true;
         };
         xserver = {
           enable = true;
+          display = null;
+          logFile = "/dev/null";
           windowManager.dwm = {
             enable = true;
             package = sucklessPkgs.dwm;
           };
-          displayManager.sessionCommands = ''
-            ${pkgs.systemd}/bin/systemctl --user stop nixos-fake-graphical-session.target graphical-session.target 2>/dev/null || true
-            ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd --all || true
-            xresources="''${XDG_CONFIG_HOME:-$HOME/.config}/X11/Xresources"
-            [ -r "$xresources" ] && ${pkgs.xrdb}/bin/xrdb -merge "$xresources"
-            ${pkgs.xsetroot}/bin/xsetroot -cursor_name left_ptr
-          '';
+          displayManager.startx = {
+            enable = true;
+            generateScript = true;
+            extraCommands = ''
+              if [ -z "''${_DID_SYSTEMD_CAT:-}" ]; then
+                export _DID_SYSTEMD_CAT=1
+                exec ${pkgs.systemd}/bin/systemd-cat -t xsession --stderr-priority=warning -- "$0" "$@"
+              fi
+              unset _DID_SYSTEMD_CAT
+
+              trap '${pkgs.systemd}/bin/systemctl --user stop nixos-fake-graphical-session.target 2>/dev/null || true' EXIT TERM INT
+              ${pkgs.systemd}/bin/systemctl --user stop nixos-fake-graphical-session.target graphical-session.target 2>/dev/null || true
+
+              export XDG_SESSION_TYPE=x11
+              export XDG_CURRENT_DESKTOP=dwm
+              export XDG_SESSION_DESKTOP=dwm
+
+              ${pkgs.systemd}/bin/systemctl --user import-environment \
+                DISPLAY XAUTHORITY XDG_SESSION_ID XDG_SESSION_TYPE \
+                XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP DBUS_SESSION_BUS_ADDRESS || true
+              ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd --all || true
+
+              ${pkgs.xrdb}/bin/xrdb -merge ${xresourcesXft}
+              xresources="''${XDG_CONFIG_HOME:-$HOME/.config}/X11/Xresources"
+              [ -r "$xresources" ] && ${pkgs.xrdb}/bin/xrdb -merge "$xresources"
+              ${pkgs.xsetroot}/bin/xsetroot -cursor_name left_ptr
+
+              mkdir -p "''${XDG_DATA_HOME:-$HOME/.local/share}"
+              ${config.services.xserver.displayManager.sessionCommands}
+            '';
+          };
         };
       };
       xdg.portal = {
@@ -461,6 +496,13 @@ in
         };
       };
       environment = {
+        etc."X11/xinit/xserverrc".source = lib.mkForce (
+          pkgs.writeShellScript "xserverrc" ''
+            exec ${pkgs.systemd}/bin/systemd-cat -t xorg --stderr-priority=warning -- \
+              ${pkgs.xorg-server}/bin/X \
+              ${toString config.services.xserver.displayManager.xserverArgs} "$@"
+          ''
+        );
         pathsToLink = [ "/share/icons" ];
         systemPackages = [
           sucklessPkgs.dmenu
