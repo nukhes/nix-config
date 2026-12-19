@@ -263,7 +263,7 @@ let
     enabledPatches = map (b: {
       inherit (b) name meta;
       patchCount = builtins.length b.patches;
-      extraPkgConfigLibs = b.extraPkgConfigLibs;
+      inherit (b) extraPkgConfigLibs;
     }) enabledBundles;
     disabledPatches = map (b: b.name) (builtins.filter (b: !b.enable) normalizedBundles);
   };
@@ -281,7 +281,14 @@ let
 
   finalPkg = basePkg.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ allPatches;
-    patchFlags = if strictFuzz then [ "-p1" "--fuzz=0" ] else (old.patchFlags or [ "-p1" ]);
+    patchFlags =
+      if strictFuzz then
+        [
+          "-p1"
+          "--fuzz=0"
+        ]
+      else
+        (old.patchFlags or [ "-p1" ]);
 
     nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ allNativeBuildInputs;
     buildInputs = (old.buildInputs or [ ]) ++ allExtraLibs;

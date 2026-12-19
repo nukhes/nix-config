@@ -10,10 +10,10 @@ let
   fontName = config.my.font.name;
 in
 {
-  home.packages = {
+  home.packages = [
     pkgs.tor-browser
-  };
-  
+  ];
+
   programs.firefox = {
     enable = true;
 
