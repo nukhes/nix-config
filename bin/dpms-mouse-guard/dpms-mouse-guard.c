@@ -14,6 +14,8 @@
 #include <X11/extensions/XInput2.h>
 #include <X11/extensions/dpms.h>
 
+#define MAX_DISABLED 64
+
 static volatile sig_atomic_t running = 1;
 
 static void
@@ -38,13 +40,25 @@ run_wake_cmd(const char *cmd)
 		return;
 	pid_t pid = fork();
 	if (pid == 0) {
+		signal(SIGCHLD, SIG_DFL);
+		signal(SIGINT, SIG_DFL);
+		signal(SIGTERM, SIG_DFL);
 		execl(cmd, cmd, (char *)NULL);
 		_exit(127);
 	}
 }
 
+static bool
+id_tracked(const int *ids, size_t n, int id)
+{
+	for (size_t i = 0; i < n; i++)
+		if (ids[i] == id)
+			return true;
+	return false;
+}
+
 static void
-sync_pointers(Display *dpy, Atom prop, bool enable)
+disable_pointers(Display *dpy, Atom prop, int *disabled, size_t *n_disabled)
 {
 	int n = 0;
 	XIDeviceInfo *info = XIQueryDevice(dpy, XIAllDevices, &n);
@@ -52,23 +66,51 @@ sync_pointers(Display *dpy, Atom prop, bool enable)
 		return;
 
 	bool changed = false;
-	unsigned char val = enable ? 1 : 0;
+	unsigned char off = 0;
 
 	for (int i = 0; i < n; i++) {
-		if ((info[i].use != XISlavePointer && info[i].use != XIFloatingSlave) || !info[i].name)
+		if (info[i].use != XISlavePointer || !info[i].enabled || !info[i].name)
 			continue;
 		if (strstr(info[i].name, "XTEST") || strstr(info[i].name, "Virtual core"))
 			continue;
-		if ((bool)info[i].enabled != enable) {
-			XIChangeProperty(dpy, info[i].deviceid, prop, XA_INTEGER, 8,
-			                 XIPropModeReplace, &val, 1);
-			changed = true;
-		}
+		XIChangeProperty(dpy, info[i].deviceid, prop, XA_INTEGER, 8,
+		                 XIPropModeReplace, &off, 1);
+		if (*n_disabled < MAX_DISABLED && !id_tracked(disabled, *n_disabled, info[i].deviceid))
+			disabled[(*n_disabled)++] = info[i].deviceid;
+		changed = true;
 	}
 	XIFreeDeviceInfo(info);
 
 	if (changed)
 		XFlush(dpy);
+}
+
+static void
+restore_pointers(Display *dpy, Atom prop, int *disabled, size_t *n_disabled)
+{
+	if (*n_disabled == 0)
+		return;
+
+	int n = 0;
+	XIDeviceInfo *info = XIQueryDevice(dpy, XIAllDevices, &n);
+	if (info) {
+		bool changed = false;
+		unsigned char on = 1;
+		for (int i = 0; i < n; i++) {
+			if (!id_tracked(disabled, *n_disabled, info[i].deviceid))
+				continue;
+			if (!info[i].enabled &&
+			    (info[i].use == XISlavePointer || info[i].use == XIFloatingSlave)) {
+				XIChangeProperty(dpy, info[i].deviceid, prop, XA_INTEGER, 8,
+				                 XIPropModeReplace, &on, 1);
+				changed = true;
+			}
+		}
+		XIFreeDeviceInfo(info);
+		if (changed)
+			XFlush(dpy);
+	}
+	*n_disabled = 0;
 }
 
 int
@@ -99,8 +141,10 @@ main(int argc, char **argv)
 	}
 
 	int ev, err, op;
+	int xi_major = 2, xi_minor = 0;
 	if (!DPMSQueryExtension(dpy, &ev, &err) ||
-	    !XQueryExtension(dpy, "XInputExtension", &op, &ev, &err)) {
+	    !XQueryExtension(dpy, "XInputExtension", &op, &ev, &err) ||
+	    XIQueryVersion(dpy, &xi_major, &xi_minor) != Success) {
 		fprintf(stderr, "dpms-mouse-guard: missing DPMS or XInput2\n");
 		XCloseDisplay(dpy);
 		return 1;
@@ -108,6 +152,11 @@ main(int argc, char **argv)
 
 	Window root = DefaultRootWindow(dpy);
 	Atom prop = XInternAtom(dpy, "Device Enabled", False);
+	if (prop == None) {
+		fprintf(stderr, "dpms-mouse-guard: missing Device Enabled atom\n");
+		XCloseDisplay(dpy);
+		return 1;
+	}
 
 	unsigned char mask[XIMaskLen(XI_HierarchyChanged)] = {0};
 	XISetMask(mask, XI_HierarchyChanged);
@@ -115,26 +164,43 @@ main(int argc, char **argv)
 	XISelectEvents(dpy, root, &em, 1);
 
 	struct pollfd pfd = { .fd = ConnectionNumber(dpy), .events = POLLIN };
+	int disabled[MAX_DISABLED];
+	size_t n_disabled = 0;
 	bool was_asleep = false;
+	bool hierarchy_changed = true;
 
 	while (running) {
 		CARD16 lvl = DPMSModeOn;
 		BOOL st = False;
 		bool asleep = DPMSInfo(dpy, &lvl, &st) && st && lvl != DPMSModeOn;
-		sync_pointers(dpy, prop, !asleep);
-		if (was_asleep && !asleep)
+
+		if (asleep) {
+			if (!was_asleep || hierarchy_changed)
+				disable_pointers(dpy, prop, disabled, &n_disabled);
+		} else if (was_asleep) {
+			restore_pointers(dpy, prop, disabled, &n_disabled);
 			run_wake_cmd(wake_cmd);
+		}
 		was_asleep = asleep;
+		hierarchy_changed = false;
 
 		while (XPending(dpy) > 0) {
 			XEvent xev;
 			XNextEvent(dpy, &xev);
+			if (xev.type == GenericEvent) {
+				if (XGetEventData(dpy, &xev.xcookie)) {
+					if (xev.xcookie.extension == op &&
+					    xev.xcookie.evtype == XI_HierarchyChanged)
+						hierarchy_changed = true;
+					XFreeEventData(dpy, &xev.xcookie);
+				}
+			}
 		}
 		if (poll(&pfd, 1, 1000) < 0 && errno != EINTR)
 			break;
 	}
 
-	sync_pointers(dpy, prop, true);
+	restore_pointers(dpy, prop, disabled, &n_disabled);
 	XCloseDisplay(dpy);
 	return 0;
 }

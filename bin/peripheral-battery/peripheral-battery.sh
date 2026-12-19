@@ -10,6 +10,7 @@ elif [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
 fi
 
 max_age="${PERIPHERAL_BATTERY_MAX_AGE:-3600}"
+[[ "$max_age" =~ ^[0-9]+$ ]] || max_age=3600
 printf -v now '%(%s)T' -1
 found=0
 status_parts=()
@@ -51,14 +52,14 @@ for d in /sys/class/power_supply/*; do
   else
     name="$(basename "$d")"
   fi
-  emit_entry "$name" "$name" "$cap" "$st"
+  emit_entry "$name" "$name $(basename "$d")" "$cap" "$st"
 done
 
 state_dir="${XDG_RUNTIME_DIR:-/tmp/peripheral-battery-$(id -u)}/peripheral-battery"
 for f in "$state_dir"/*.state; do
   [ -r "$f" ] || continue
   name="" kind="device" cap="" st="Unknown" updated="0"
-  while IFS='=' read -r k v; do
+  while IFS='=' read -r k v || [ -n "$k" ]; do
     case "$k" in
       name) name="$v" ;;
       kind) kind="$v" ;;
@@ -69,7 +70,7 @@ for f in "$state_dir"/*.state; do
   done < "$f"
   [[ "$cap" =~ ^[0-9]+$ ]] || continue
   [[ "$updated" =~ ^[0-9]+$ ]] || continue
-  if (( max_age > 0 && now - updated > max_age )); then
+  if (( 10#$max_age > 0 && now - 10#$updated > 10#$max_age )); then
     continue
   fi
   [ -n "$name" ] || name="$(basename "$f" .state)"

@@ -135,7 +135,7 @@ cmd_init() {
         info "  Resolve interactively:"
         info "    cd $wdir"
         info "    git apply --3way --reject $p_path"
-        info "    # Test compile: nix develop ${repo_root}#suckless -c make"
+        info "    # Test compile (dwm/dmenu/slock): nix develop ${repo_root}#suckless -c bash -c 'cp config.def.h config.h && make'"
         info "    git add -A && git commit -m '${p_name%.patch}'"
         info "  Then export updated local patches with: suckless-patch export $tool"
         exit 2
@@ -166,7 +166,8 @@ cmd_apply() {
 
   if [[ "$source" =~ ^https?:// ]]; then
     tmp_patch="$(mktemp --suffix=.patch)"
-    trap 'rm -f "$tmp_patch"' EXIT
+    # shellcheck disable=SC2064
+    trap "rm -f -- $(printf '%q' "$tmp_patch")" EXIT
     info "Downloading $source..."
     curl -fsSL "$source" -o "$tmp_patch"
     patch_file="$tmp_patch"
@@ -211,6 +212,8 @@ cmd_export() {
     die "worktree $wdir has uncommitted changes; commit or clean them before exporting"
   fi
 
+  git -C "$wdir" rev-parse --verify "${base_ref}^{commit}" >/dev/null 2>&1 \
+    || die "invalid --from ref '${base_ref}' in $wdir"
   mapfile -t commits < <(git -C "$wdir" rev-list --reverse "${base_ref}..HEAD")
   [ "${#commits[@]}" -gt 0 ] || die "no commits above '${base_ref}' in $wdir"
 
@@ -229,7 +232,7 @@ cmd_export() {
     {
       printf '# Patch: %s\n' "$slug"
       printf '# Exported by suckless-patch from commit %s\n\n' "${sha:0:12}"
-      git -C "$wdir" diff "${sha}^..${sha}"
+      git -C "$wdir" diff-tree -p --no-commit-id "$sha"
     } > "$out_file"
     info "Exported: $out_file"
     idx=$((idx + 1))
@@ -272,7 +275,9 @@ cmd_inspect() {
 cmd_clean() {
   local tool="${1:-}"
   if [ -n "$tool" ]; then
-    local wdir
+    local repo_root wdir
+    repo_root="$(find_repo_root)"
+    validate_tool "$tool" "$repo_root"
     wdir="$(work_dir_for "$tool")"
     rm -rf "$wdir"
     info "Removed $wdir"

@@ -7,8 +7,11 @@ target_dir=""
 for arg in "$@"; do
   if [ "$arg" = "--yolo" ]; then
     yolo=1
-  else
+  elif [ -z "$target_dir" ]; then
     target_dir="$arg"
+  else
+    printf 'Usage: %s <directory> [--yolo]\n' "$(basename "$0")" >&2
+    exit 1
   fi
 done
 
@@ -17,7 +20,11 @@ if [ -z "$target_dir" ] || [ ! -d "$target_dir" ]; then
   exit 1
 fi
 
-target_dir="${target_dir%/}"
+target_dir="$(realpath "$target_dir")"
+if [ "$target_dir" = "/" ]; then
+  printf 'kebabify: refusing to operate on /\n' >&2
+  exit 1
+fi
 
 if [ "$yolo" -eq 0 ]; then
   backup_dir="${target_dir}-old"
@@ -44,8 +51,9 @@ while IFS= read -r -d '' file; do
   new_file="$dir_name/$kebab_name.pdf"
   if [ "$file" != "$new_file" ]; then
     if [ "${file,,}" = "${new_file,,}" ]; then
-      # Handle case-insensitive filesystems (APFS) cleanly via intermediate name.
-      tmp_file="$dir_name/.kebabify-tmp-$$.pdf"
+      # Handle case-insensitive filesystems (APFS) cleanly via unique intermediate name.
+      tmp_file="$(mktemp "$dir_name/.kebabify-tmp-XXXXXX.pdf")"
+      rm -f "$tmp_file"
       mv -n "$file" "$tmp_file" && mv -n "$tmp_file" "$new_file"
     elif [ -e "$new_file" ]; then
       printf 'kebabify: skipping collision: %s -> %s\n' "$file" "$new_file" >&2

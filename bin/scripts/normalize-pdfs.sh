@@ -9,6 +9,7 @@ fi
 failed=0
 while IFS= read -r -d '' pdf_file; do
   if ! qpdf \
+    --warning-exit-0 \
     --replace-input \
     --linearize \
     --compress-streams=y \

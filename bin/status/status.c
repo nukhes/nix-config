@@ -10,6 +10,7 @@
 #include <poll.h>
 #include <signal.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -128,8 +129,11 @@ scan_default_routes(bool *has_v4, bool *has_v6, char *sig, size_t sig_sz)
 				if (sscanf(line, "%63s %lx %lx %lx", iface, &dest, &gw, &flags) == 4) {
 					if (dest == 0 && (flags & 0x1UL) && iface_has_carrier(iface)) {
 						*has_v4 = true;
-						if (off < sig_sz)
-							off += (size_t)snprintf(sig + off, sig_sz - off, "4:%s;", iface);
+						if (off + 1 < sig_sz) {
+							int n = snprintf(sig + off, sig_sz - off, "4:%s;", iface);
+							if (n > 0)
+								off += ((size_t)n < sig_sz - off) ? (size_t)n : sig_sz - 1 - off;
+						}
 						break;
 					}
 				}
@@ -149,8 +153,11 @@ scan_default_routes(bool *has_v4, bool *has_v6, char *sig, size_t sig_sz)
 				    (flags & 0x1UL) && !(flags & 0x200UL) &&
 				    iface_has_carrier(iface)) {
 					*has_v6 = true;
-					if (off < sig_sz)
-						off += (size_t)snprintf(sig + off, sig_sz - off, "6:%s;", iface);
+					if (off + 1 < sig_sz) {
+						int n = snprintf(sig + off, sig_sz - off, "6:%s;", iface);
+						if (n > 0)
+							off += ((size_t)n < sig_sz - off) ? (size_t)n : sig_sz - 1 - off;
+					}
 					break;
 				}
 			}
@@ -206,12 +213,12 @@ start_tcp_probe(int af, const char *ip, uint16_t port)
 	return fd;
 }
 
-static long
+static int64_t
 monotonic_ms(void)
 {
 	struct timespec ts;
 	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return (long)(ts.tv_sec * 1000L + ts.tv_nsec / 1000000L);
+	return (int64_t)ts.tv_sec * 1000 + (int64_t)(ts.tv_nsec / 1000000);
 }
 
 static bool
@@ -349,6 +356,7 @@ read_vol(char *out, size_t sz)
 		return;
 	}
 	if (pid == 0) {
+		signal(SIGPIPE, SIG_DFL);
 		int devnull = open("/dev/null", O_WRONLY);
 		if (devnull >= 0) {
 			dup2(devnull, STDERR_FILENO);
@@ -366,7 +374,25 @@ read_vol(char *out, size_t sz)
 	close(pfd[1]);
 	char buf[128];
 	size_t total = 0;
-	while (total < sizeof(buf) - 1) {
+	int64_t deadline = monotonic_ms() + 500;
+	bool timed_out = false;
+	while (running && total < sizeof(buf) - 1) {
+		int64_t rem = deadline - monotonic_ms();
+		if (rem <= 0) {
+			timed_out = true;
+			break;
+		}
+		struct pollfd fds = { .fd = pfd[0], .events = POLLIN };
+		int prc = poll(&fds, 1, (int)rem);
+		if (prc < 0) {
+			if (errno == EINTR)
+				continue;
+			break;
+		}
+		if (prc == 0) {
+			timed_out = true;
+			break;
+		}
 		ssize_t n = read(pfd[0], buf + total, sizeof(buf) - 1 - total);
 		if (n < 0) {
 			if (errno == EINTR)
@@ -380,10 +406,13 @@ read_vol(char *out, size_t sz)
 	buf[total] = '\0';
 	close(pfd[0]);
 
+	if (timed_out || !running)
+		kill(pid, SIGKILL);
+
 	int status = 0;
 	while (waitpid(pid, &status, 0) < 0 && errno == EINTR)
 		;
-	if (!WIFEXITED(status) || WEXITSTATUS(status) != 0)
+	if (timed_out || !WIFEXITED(status) || WEXITSTATUS(status) != 0)
 		return;
 
 	if (strstr(buf, "[MUTED]") != NULL) {
@@ -441,7 +470,8 @@ read_mem(char *out, size_t sz)
 	fclose(fp);
 
 	if (total > 0 && avail <= total)
-		snprintf(out, sz, "MEM: %lu%%", (100UL * (total - avail)) / total);
+		snprintf(out, sz, "MEM: %llu%%",
+		         (unsigned long long)((100ULL * (uint64_t)(total - avail)) / (uint64_t)total));
 	else
 		snprintf(out, sz, "MEM: --%%");
 }
@@ -708,7 +738,7 @@ main(int argc, char **argv)
 			read_net(&net_st, force_net, net_s, sizeof(net_s));
 			force_net = false;
 		}
-		if (tick % 10 == 0 || force_vol || vol_s[0] == '\0') {
+		if (tick % 10 == 0 || force_vol) {
 			read_vol(vol_s, sizeof(vol_s));
 			force_vol = false;
 		}
@@ -731,12 +761,12 @@ main(int argc, char **argv)
 		status[0] = '\0';
 
 		for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); i++) {
-			if (!parts[i][0])
+			if (!parts[i][0] || off + 1 >= sizeof(status))
 				continue;
 			int n = snprintf(status + off, sizeof(status) - off, "%s%s",
 			                 off ? " \xe2\x94\x82 " : " ", parts[i]);
-			if (n > 0 && (size_t)n < sizeof(status) - off)
-				off += (size_t)n;
+			if (n > 0)
+				off += ((size_t)n < sizeof(status) - off) ? (size_t)n : sizeof(status) - 1 - off;
 		}
 		if (off + 1 < sizeof(status)) {
 			status[off++] = ' ';

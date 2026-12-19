@@ -7,5 +7,5 @@ if [ ! -f "@@VDIR_TOKEN_FILE@@" ]; then
   printf 'OAuth token missing at %s; run: vdirsyncer discover unicamp_sync\n' "@@VDIR_TOKEN_FILE@@" >&2
   exit 0
 fi
-yes | vdirsyncer discover unicamp_sync || true
+printf 'y\ny\ny\ny\ny\n' | vdirsyncer discover unicamp_sync
 vdirsyncer sync

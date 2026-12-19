@@ -35,7 +35,7 @@ for pdf in "${pdfs[@]}"; do
   ln -sfn "$(realpath "$pdf")" "$work/in.pdf"
   rm -f "$work/out.xtc"
 
-  if ! pages="$(qpdf --warning-exit-0 --show-npages "$work/in.pdf" 2>/dev/null)"; then
+  if ! pages="$(qpdf --warning-exit-0 --show-npages "$work/in.pdf" 2>/dev/null)" || ! [[ "$pages" =~ ^[1-9][0-9]*$ ]]; then
     failed=$((failed + 1))
     printf '[%d/%d] %s FAILED (unreadable PDF)\n' "$n" "$total" "$name" >&2
     continue

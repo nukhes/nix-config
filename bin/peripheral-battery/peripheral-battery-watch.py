@@ -116,9 +116,15 @@ def write_state(slug: str, name: str, kind: str, capacity: int, status: str) -> 
         f"status={status}\n"
         f"updated={int(time.time())}\n"
     )
-    with open(tmp, "w", encoding="utf-8") as fh:
-        fh.write(content)
-    os.replace(tmp, target)
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            fh.write(content)
+        os.replace(tmp, target)
+    except OSError:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
 
 
 def remove_state(slug: str) -> bool:
@@ -140,7 +146,7 @@ def run_hook(cmd: list[str] | None, debug: bool) -> None:
             check=False,
             timeout=1,
         )
-    except OSError as exc:
+    except (OSError, subprocess.SubprocessError) as exc:
         if debug:
             print(f"[peripheral-battery-watch] hook failed: {exc}", file=sys.stderr, flush=True)
 
@@ -203,11 +209,12 @@ def main() -> int:
     args = parser.parse_args()
 
     hook_cmd = shlex.split(args.on_change) if args.on_change else None
-    running = True
+
+    class _StopSignal(Exception):
+        pass
 
     def handle_stop(_signum, _frame):
-        nonlocal running
-        running = False
+        raise _StopSignal()
 
     signal.signal(signal.SIGTERM, handle_stop)
     signal.signal(signal.SIGINT, handle_stop)
@@ -247,15 +254,12 @@ def main() -> int:
     reconcile()
 
     try:
-        while running:
+        while True:
             read_list = [entry["fd"] for entry in open_devs.values()]
             if nl_sock is not None:
                 read_list.append(nl_sock)
             timeout = 30.0 if nl_sock is not None else 5.0
-            try:
-                readable, _, _ = select.select(read_list, [], [], timeout)
-            except InterruptedError:
-                continue
+            readable, _, _ = select.select(read_list, [], [], timeout)
             if not readable:
                 reconcile()
                 continue
@@ -265,7 +269,9 @@ def main() -> int:
                 while True:
                     try:
                         raw = nl_sock.recv(8192)
-                    except OSError:
+                    except OSError as exc:
+                        if exc.errno == errno.ENOBUFS:
+                            need_reconcile = True
                         break
                     if b"SUBSYSTEM=hidraw" in raw or b"/hidraw/" in raw:
                         need_reconcile = True
@@ -279,7 +285,7 @@ def main() -> int:
                     continue
                 entry = open_devs[devnode]
                 try:
-                    packet = os.read(item, 64)
+                    packet = os.read(item, 4096)
                 except BlockingIOError:
                     continue
                 except OSError as exc:
@@ -310,6 +316,8 @@ def main() -> int:
 
             if need_reconcile:
                 reconcile()
+    except _StopSignal:
+        pass
     finally:
         for devnode in list(open_devs.keys()):
             close_device(devnode)
