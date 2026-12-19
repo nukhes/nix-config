@@ -14,7 +14,7 @@ This repository enforces a strict **3-layer separation**:
 flowchart TD
     L1["Layer 1: Upstream Source (nixpkgs)<br/>pkgs.dwm · pkgs.st · pkgs.dmenu · pkgs.slock"]
     L2["Layer 2: Behavioral Patches (patchPhase)<br/>• Pure upstream diffs (fetchurl + SRI hash)<br/>• Curated local diffs (pkgs/suckless/<tool>/patches/*.patch)<br/>• Strict precision: patch -p1 --fuzz=0<br/>• Patch Bundles: extraLibs + extraPkgConfigLibs + flags"]
-    L3["Layer 3: Declarative Surgical Config (postPatch)<br/>• Fail-fast configEdits (replace / prepend / replaceBlock / appendToBlock / removeLine)<br/>• Stylix base16 palette + config.my.font + commands + keybindings<br/>• Extra compiler/linker flags appended cleanly to config.mk EOF"]
+    L3["Layer 3: Declarative Surgical Config (postPatch)<br/>• Fail-fast configEdits (replace / prepend / replaceBlock / appendToBlock / removeLine)<br/>• Stylix base16 palette (driven by config.my.font) + commands + keybindings<br/>• Extra compiler/linker flags appended cleanly to config.mk EOF"]
     OUT["Outputs & Verification<br/>• Compiled binary (dwm / st / dmenu / slock)<br/>• passthru.patchedSrc (exact final C tree for audit)<br/>• passthru.patchManifest + passthru.upstreamSrc<br/>• nix flake check (suckless-*)"]
 
     L1 --> L2 --> L3 --> OUT
@@ -38,11 +38,9 @@ pkgs/suckless/
 │       ├── 02-glyph-wide-support.patch
 │       └── 03-sixel.patch
 ├── dmenu/
-│   ├── default.nix             # Stylix-themed dmenu defaults
-│   └── patches/
+│   └── default.nix             # Stylix-themed dmenu defaults (patches/ created on demand)
 └── slock/
-    ├── default.nix             # Stylix-themed slock defaults
-    └── patches/
+    └── default.nix             # Stylix-themed slock defaults (patches/ created on demand)
 
 modules/nixos/suckless.nix      # Centralized Stylix theme & my.suckless.{extraPatches,packages}
 bin/scripts/suckless-patch.sh   # Git-backed CLI for authoring, 3-way merge, export, and testing
@@ -97,7 +95,7 @@ An advanced suckless patch is rarely just a `.diff` file — it often needs C li
 
 ### Surgical `configEdits` Primitives
 
-Every primitive defaults to `file = "config.def.h"` and is **strictly fail-fast** — if an anchor is missing or matches more than once (`matched != 1`), the build aborts immediately with a `[mkSuckless] ERROR` message identifying the exact label, regex, and file:
+Every primitive defaults to `file = "config.def.h"` and is **fail-fast**: `replace` and `prepend` (with `after`) use `substituteInPlace --replace-fail` (aborting if 0 matches are found), while the `awk`-backed block/line primitives (`replaceBlock`, `appendToBlock`, `removeLine`) strictly enforce `matched == 1` and abort with a `[mkSuckless] ERROR` message identifying the exact label, regex, and file:
 
 | `type` | Required Fields | Behavior |
 | --- | --- | --- |
@@ -122,7 +120,7 @@ Every derivation returned by `mkSuckless` exposes:
 
 1. **Never vendor upstream source trees.** Always build on top of `pkgs.<tool>` from `nixpkgs` so `flake.lock` tracks upstream bugfixes and security updates automatically.
 2. **Keep patches atomic and independently compilable.** Each `.patch` implements one logical feature and includes minimal upstream-style defaults in `config.def.h` so `make` succeeds at every commit in the patch stack.
-3. **Zero personal config inside `.patch` files.** Colors, fonts, personal keybindings, and host commands belong exclusively in Layer 3 (`configEdits`) driven by `modules/nixos/suckless.nix` (Stylix + `config.my.font`).
+3. **Zero personal config inside `.patch` files.** Colors, fonts, personal keybindings, and host commands belong exclusively in Layer 3 (`configEdits`) driven by `modules/nixos/suckless.nix` (Stylix, configured via `config.my.font`).
 4. **Never disable `--fuzz=0` permanently.** GNU `patch --fuzz=0` still permits **line offsets** (resilience when upstream adds lines elsewhere in the file), while rejecting **context fuzz** that could silently misplace C statements.
 5. **Never patch `config.mk` to add C libraries.** Always declare `extraLibs` and `extraPkgConfigLibs` (or `extraCFlags`/`extraLdFlags`) in the Patch Bundle. `mkSuckless` appends them to `config.mk` **after** `nixpkgs`' own `postPatch`, completely avoiding collisions with upstream hooks like `st`'s `substituteInPlace config.mk --replace-fail "-lX11 -lutil -lXft" ...`.
 6. **Respect canonical patch ordering.** When stacking multiple advanced patches, order from lowest-level infrastructure to highest-level presentation:
@@ -273,7 +271,7 @@ Example (already live in [`pkgs/suckless/st/default.nix`](../pkgs/suckless/st/de
 
 ### `st-0.9.3` ([`pkgs/suckless/st/default.nix`](../pkgs/suckless/st/default.nix))
 
-1. **`scrollback`** (`fetchurl` × 3: `scrollback-0.9.2`, `scrollback-mouse-0.9.2`, `scrollback-mouse-altscreen-20220127`) — `Shift+PageUp`/`Shift+PageDown` and mouse wheel history scrolling guarded against altscreen apps (`nvim`, `less`, `tmux`).
+1. **`scrollback`** (`fetchurl` × 3: `scrollback-0.9.2`, `scrollback-mouse-0.9.2`, `scrollback-mouse-altscreen-20220127`) — `Shift+PageUp`/`Shift+PageDown` and mouse wheel history scrolling guarded against altscreen apps (`nvim`, `less`, `zellij`).
 2. **`boxdraw`** (`01-boxdraw.patch` + `configEdits` enabling `boxdraw`, `boxdraw_bold`, `boxdraw_braille`) — gapless rendering of box-drawing, block elements, and Braille (`U+2500–U+259F`, `U+2800–U+28FF`).
 3. **`glyph-wide-support`** (`02-glyph-wide-support.patch`) — two-pass BG/FG line rendering compatible with `boxdraw`, plus the `20230701` `xdrawcursor()` full-line redraw fix so Nerd Font icons and wide glyphs are never sliced by cursor movement.
 4. **`sixel`** (`03-sixel.patch` + `extraLibs = [ pkgs.imlib2 ]`, `extraPkgConfigLibs = [ "imlib2" ]`) — inline SIXEL graphics (`vtiden = "\033[?62;4c"`) with `imlib2` scaling, `scrollback` image scrolling (`scroll_images`), and 16-bit-safe `ATTR_SIXEL = 1 << 12`.

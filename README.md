@@ -1,32 +1,35 @@
 # nix-config
 
-nixos configuration for pedro henrique.
+declarative multi-host configuration for nixos, nix-darwin, and nix-on-droid.
 
 ## hosts
 
-| host       | machine              | arch           | role                           |
-| ---------- | -------------------- | -------------- | ------------------------------ |
-| `x99`      | xeon x99 desktop     | x86_64-linux   | main workstation, build server |
-| `x200`     | thinkpad x200        | x86_64-linux   | lightweight laptop             |
-| `hackbook` | macbook (hackintosh) | x86_64-linux   | portable workstation           |
-| `darwin`   | macbook              | aarch64-darwin | macos workstation              |
-| `droid`    | android (nix-on-droid) | aarch64-linux | android/termux cli environment |
+| host       | machine                 | arch           | role                           |
+| ---------- | ----------------------- | -------------- | ------------------------------ |
+| `x99`      | xeon x99 desktop        | x86_64-linux   | main workstation, build server |
+| `x200`     | thinkpad x200           | x86_64-linux   | lightweight laptop             |
+| `hackbook` | macbook air 6 (nixos)   | x86_64-linux   | portable workstation           |
+| `darwin`   | macbook                 | aarch64-darwin | macos workstation              |
+| `droid`    | android (nix-on-droid)  | aarch64-linux  | android/termux cli environment |
 
 ## bootstrap (fresh install)
 
-on a fresh nixos installation with network access:
+### nixos & macos (`darwin`)
+
+`bootstrap.sh` auto-detects NixOS, macOS, and Nix-on-Droid, clones the repo to `~/src/nix-config`, and runs the matching switch command (`nixos-rebuild`, `darwin-rebuild`, or `nix-on-droid`):
 
 ```bash
-# ensure ssh keys are placed at /etc/ssh/ and ~/.ssh/ before running
-sh -c "$(curl -sSL https://raw.githubusercontent.com/nukhes/nix-config/refs/heads/master/bootstrap.sh)"
+# for a reinstall of an existing host, restore ~/.ssh/id_ed25519 (and /etc/ssh/ssh_host_ed25519_key on nixos).
+# for a brand-new host, do NOT copy /etc/ssh/ssh_host_* from another machine — re-key with agenix instead.
+curl -sSL https://raw.githubusercontent.com/nukhes/nix-config/refs/heads/master/bootstrap.sh | bash
 ```
 
-this clones the repo to `~/src/nix-config` and runs `nixos-rebuild switch --flake .#$(hostname)`.
+Pass an explicit host name if needed (`... | bash -s -- x200` or `darwin`).
 
-### android (nix-on-droid — fresh apk setup)
+### android (nix-on-droid)
 
-1. install the [Nix-on-Droid](https://f-droid.org/packages/com.termux.nix) apk from F-Droid, open the app, and wait for the initial bootstrap to finish.
-2. tap **Acquire wakelock** in the Nix-on-Droid notification so Android does not suspend the build.
+1. install [Nix-on-Droid](https://f-droid.org/packages/com.termux.nix) from F-Droid and let initial bootstrap finish.
+2. tap **Acquire wakelock** in the notification so Android does not suspend the build.
 3. run the bootstrap script (no `curl` or `git` required):
 
 ```bash
@@ -34,210 +37,89 @@ nix --extra-experimental-features 'nix-command flakes' run nixpkgs#curl -- -sSL 
   https://raw.githubusercontent.com/nukhes/nix-config/refs/heads/master/bootstrap.sh | bash
 ```
 
-4. close and reopen the Nix-on-Droid app to enter `zsh` with `BlexMono Nerd Font Mono` and the `Ayu Dark` palette.
-5. to unlock `rclone`, `GEMINI_API_KEY`, and `NVIDIA_API_KEY` via `agenix`, place your personal SSH key at `~/.ssh/id_ed25519` (`chmod 700 ~/.ssh && chmod 600 ~/.ssh/id_ed25519`) and run `agenix-decrypt` (or `rebuild`).
+4. reopen Nix-on-Droid to enter `zsh` (`BlexMono Nerd Font Mono`, `Ayu Dark`, `ZDOTDIR=~/.config/zsh`, `zellij` installed for manual launch).
+5. to unlock `rclone`, `GEMINI_API_KEY`, and `NVIDIA_API_KEY` via `agenix`, place `~/.ssh/id_ed25519` (`chmod 700 ~/.ssh && chmod 600 ~/.ssh/id_ed25519`) and run `agenix-decrypt` (or `rebuild`).
 
-## local rebuild
+## daily workflow & rebuilds
+
+Built-in `zsh` helpers (defined in [modules/hm/base.nix](modules/hm/base.nix)):
+
+| command | effect |
+| --- | --- |
+| `rebuild [host]` | switches local flake target (`nixos-rebuild`, `darwin-rebuild`, or `nix-on-droid switch --flake .#default`) |
+| `upgrade [host]` | runs `nix flake update`, rebuilds, prunes old generations + GC on success, or reverts `flake.lock` on failure |
+| `remote-rebuild <host> <user@target>` | builds locally and deploys remotely over SSH (`remote_rebuild_x200` targets `x200` over Tailscale) |
+| `cleanup` | garbage-collects old store paths (and optimizes store on NixOS) |
+| `agenix-add <file>` / `agenix-rekey` | edits or re-keys `agenix` secrets using `agenix-rules.nix` (`agenix-decrypt` on `droid`) |
+| `nixfmt-run` | runs `statix fix .` and `nixfmt` across the repository (also enforced by `.githooks/pre-commit`) |
+
+Manual commands (outside `zsh`):
 
 ```bash
 cd ~/src/nix-config
-sudo nixos-rebuild switch --flake .#$(hostname)
-# or on android (nix-on-droid):
-nix-on-droid switch --flake .#droid
+sudo nixos-rebuild switch --flake .#$(hostname)   # nixos
+sudo darwin-rebuild switch --flake .#darwin       # macos
+nix-on-droid switch --flake .#default             # android (also exported as .#droid)
 ```
 
-## suckless patching architecture
+## architecture notes
 
-The three-layer patching architecture for `dwm`, `st`, `dmenu`, and `slock` (`mkSuckless`, strict `--fuzz=0` Patch Bundles, Stylix integration, `suckless-patch` CLI workflow, and upgrade playbooks) is documented in [docs/suckless-patching.md](docs/suckless-patching.md).
-
-## windows 11 vfio vm (arcgis pro)
-
-The single-GPU passthrough virtual machine on `x99` (including VBIOS, ISO placement,
-Libvirt hooks, and emergency recovery) is documented in [docs/x99-gtx-960/vfio-vm.md](docs/x99-gtx-960/vfio-vm.md).
+- **x11 & dwm (`modules/nixos/hardware.nix`, `modules/hm/desktop.nix`):** `tty1` autologin (`autologinOnce = true`) launches `exec startx` from `.zprofile` (no display manager). `xorg` and `xsession` logs go to journald (`journalctl -t xorg -t xsession`). Screen lock is manual (`Mod+Shift+L` -> `lock-screen` -> `slock`), plus `xss-lock --ignore-xss` on laptops so closing the lid locks on AC power and before suspend without idle autolock.
+- **x99 display & dpms (`hosts/x99/default.nix`, `bin/dpms-mouse-guard/`):** `srandrd` applies the `1920x1080_rb` CVT-RB modeline for the GWD Arzopa monitor; `dpms-mouse-guard` disables slave pointers during DPMS sleep (keyboard-only wake) and invokes `dpms-wake-handler` on wake to force HDMI TMDS re-sync.
+- **xdg & zsh hygiene:** `ZDOTDIR` is set to `$HOME/.config/zsh` on NixOS and `droid`, with `~/.zshenv` suppressed.
+- **suckless patching (`dwm`, `st`, `dmenu`, `slock`):** see [docs/suckless-patching.md](docs/suckless-patching.md).
+- **windows 11 single-gpu vfio vm (`x99`):** see [docs/x99-gtx-960/vfio-vm.md](docs/x99-gtx-960/vfio-vm.md).
 
 ## remote build and deploy
 
-this procedure builds a nixos configuration locally on a more powerful machine (the
-build host) and deploys the resulting closure to a remote target over ssh. this is
-useful when the target machine is too slow to compile its own configuration — for
-example, building the `x200` config on the `x99`.
+Build a NixOS config locally (e.g. on `x99`) and deploy to a slower target (e.g. `x200`) over SSH/Tailscale.
 
 ### prerequisites
 
-all of the following must be true before running the remote deploy command:
+- Target reachable over LAN or Tailscale with `sshd` active (`sudo systemctl enable --now sshd`) and build host's SSH key authorized (`ssh-copy-id user@<target-ip>`).
+- Target user is in `wheel` and `nix.settings.trusted-users` (configured in [lib/mkHost.nix](lib/mkHost.nix)).
 
-1. **both machines are on the same network** (or reachable via tailscale).
-
-2. **the build host has the flake repository** cloned and up to date at `~/src/nix-config`.
-
-3. **sshd is running on the target host.** the config enables `services.openssh.enable = true`
-   in the common module, but after a fresh install the service may not be active yet.
-   verify and start it on the target if needed:
-
-   ```bash
-   sudo systemctl enable --now sshd
-   sudo systemctl status sshd
-   ```
-
-4. **the build host's ssh public key is authorized on the target.** from the build host:
-
-   ```bash
-   ssh-copy-id user@<target-ip>
-   ```
-
-   verify passwordless login works:
-
-   ```bash
-   ssh user@<target-ip> hostname
-   ```
-
-5. **the target user can run sudo.** the `user` account is in the `wheel` group by
-   default. if `sudo` requires a password, `nixos-rebuild` will prompt for it
-   interactively. alternatively, use `root@<target-ip>` as the target host to skip
-   sudo entirely.
-
-6. **the target accepts unsigned store paths from trusted users.** the common nix
-   config sets `nix.settings.trusted-users = [ "root" "user" ]`, which allows
-   `nixos-rebuild` to copy paths into the target's nix store without requiring
-   a signing key.
-
-### build locally, deploy remotely
-
-run from the build host (e.g. `x99`):
+### commands
 
 ```bash
 cd ~/src/nix-config
 
-nixos-rebuild switch \
-  --flake .#<target-hostname> \
-  --target-host user@<target-ip> \
-  --elevate=sudo
-```
+# build locally, copy closure over ssh, and activate remotely
+nixos-rebuild switch --flake .#x200 --target-host user@<target-ip> --elevate=sudo
 
-concrete example — build `x200` on `x99`, deploy to `192.168.1.110`:
+# build, copy, and dry-activate without switching
+nixos-rebuild dry-activate --flake .#x200 --target-host user@<target-ip> --elevate=sudo
 
-```bash
-nixos-rebuild switch \
-  --flake .#x200 \
-  --target-host user@192.168.1.110 \
-  --elevate=sudo
-```
+# build, copy, and create a boot entry without switching the running system
+nixos-rebuild boot --flake .#x200 --target-host user@<target-ip> --elevate=sudo
 
-what happens under the hood:
-
-1. `nix build` evaluates and builds the `x200` configuration **locally on the build host**,
-   using all available cores.
-2. `nix copy --to ssh://user@<target-ip>` transfers the resulting store closure to
-   the target machine over ssh.
-3. `nixos-rebuild` runs the activation script on the target via `ssh` with `sudo`,
-   switching the system to the new configuration.
-
-### flag reference
-
-| flag                      | effect                                                               |
-| ------------------------- | -------------------------------------------------------------------- |
-| `--flake .#<host>`        | evaluate the nixos configuration named `<host>` from the local flake |
-| `--target-host user@<ip>` | deploy to this machine over ssh (copy closure + activate)            |
-| `--build-host localhost`  | build on the local machine (this is the default)                     |
-| `--build-host user@<ip>`  | build on the remote machine instead of locally                       |
-| `--elevate=sudo`          | run activation commands on the target with `sudo`                    |
-
-### testing without activating
-
-to build and copy without switching (useful to verify the build succeeds):
-
-```bash
-nixos-rebuild build \
-  --flake .#x200 \
-  --target-host user@192.168.1.110 \
-  --elevate=sudo
-```
-
-to build, copy, and create a boot entry without switching the running system:
-
-```bash
-nixos-rebuild boot \
-  --flake .#x200 \
-  --target-host user@192.168.1.110 \
-  --elevate=sudo
+# build locally only (no remote copy)
+nixos-rebuild build --flake .#x200
 ```
 
 ### troubleshooting
 
-**ssh connection refused or filtered:**
-the target firewall may be blocking port 22. nixos opens port 22 automatically when
-`services.openssh.enable = true`, but if the config hasn't been applied yet, open it
-manually:
-
-```bash
-# on the target
-sudo iptables -I INPUT -p tcp --dport 22 -j ACCEPT
-```
-
-**"cannot add path ... because it lacks a signature":**
-ensure `nix.settings.trusted-users` includes the user performing the deploy on the
-target machine. this is set in `modules/nixos/nix-settings.nix`.
-
-**slow transfer or broken pipe:**
-large closures over wifi can be slow and prone to disconnects. prefer a wired
-connection when deploying full system rebuilds. if the connection drops (`broken pipe`),
-add ssh keepalive settings to `~/.ssh/config`:
-```ssh-config
-Host <target-ip>
-  ServerAliveInterval 15
-  ServerAliveCountMax 10
-```
-
-**"ca hash mismatch importing path ...":**
-a store path on the local build host may be corrupted. verify and repair it locally
-before retrying the deploy:
-```bash
-sudo nix store verify --repair /nix/store/<hash>-<name>
-```
-
-**home-manager-user.service fails with exit-code 128:**
-this usually happens if home-manager is trying to clone a git repository (e.g. via ssh)
-but the target user's private ssh key (`~/.ssh/id_ed25519`) has permissions that are too open
-(like `0755`). ssh ignores the key for security, git fails to clone, and the activation aborts.
-fix the permissions on the target machine:
-```bash
-# on the target
-chmod 700 ~/.ssh
-chmod 600 ~/.ssh/id_ed25519
-```
+- **port 22 blocked before first switch:** `sudo iptables -I INPUT -p tcp --dport 22 -j ACCEPT` on target.
+- **`lacks a signature`:** verify `nix.settings.trusted-users` in [lib/mkHost.nix](lib/mkHost.nix) includes the deploying user on the target.
+- **slow/dropped transfer over wifi:** prefer wired Ethernet or add `ServerAliveInterval 15` / `ServerAliveCountMax 10` to `~/.ssh/config`.
+- **`ca hash mismatch`:** run `sudo nix store verify --repair /nix/store/<hash>-<name>` on the build host.
+- **`home-manager-user.service` exit-code 128:** fix SSH key permissions on target (`chmod 700 ~/.ssh && chmod 600 ~/.ssh/id_ed25519`).
 
 ## secrets management
 
-secrets are encrypted with [agenix](https://github.com/ryantm/agenix). public keys
-for decryption are declared in `agenix-rules.nix`. each host's `/etc/ssh/ssh_host_ed25519_key`
-is used as the decryption identity (configured in `modules/nixos/user.nix`).
-
-to add a new secret:
+Secrets are encrypted with [agenix](https://github.com/ryantm/agenix). Recipients are declared in [agenix-rules.nix](agenix-rules.nix); NixOS system secrets decrypt via `/etc/ssh/ssh_host_ed25519_key` (configured in [modules/nixos/base.nix](modules/nixos/base.nix)) and Home Manager user secrets decrypt via `~/.ssh/id_ed25519`.
 
 ```bash
 cd ~/src/nix-config
-agenix -e secrets/<name>.age
+agenix-add secrets/<name>.age     # edit/create secret (outside zsh: nix run github:ryantm/agenix -- -e ...)
+agenix-rekey                      # re-key all secrets (outside zsh: nix run github:ryantm/agenix -- -r)
 ```
 
-### provisioning secrets for a new host
+### provisioning a new host
 
-when deploying to a new machine (like the `x200`) for the first time, its auto-generated
-ssh host key must be added to agenix so it can decrypt secrets (e.g. tailscale auth keys).
+1. Deploy the host initially (secret-dependent services will wait/fail until keyed).
+2. Fetch the host's public key: `ssh root@<new-host-ip> 'cat /etc/ssh/ssh_host_ed25519_key.pub'`.
+3. Add it to [agenix-rules.nix](agenix-rules.nix) and run `agenix-rekey`.
+4. Redeploy so secret-dependent services start cleanly.
 
-1. do the initial deploy. services depending on secrets will fail (e.g. `exit status 4`).
-2. retrieve the new host's public key:
-   ```bash
-   ssh root@<new-host-ip> 'cat /etc/ssh/ssh_host_ed25519_key.pub'
-   ```
-3. add the key to `agenix-rules.nix` and include it in the `publicKeys` list.
-4. re-key all secrets using the agenix cli:
-   ```bash
-   cd ~/src/nix-config
-   nix run github:ryantm/agenix -- -r
-   ```
-5. run the deploy command again to start the failing services.
-
-> **security warning**: do not copy `/etc/ssh/ssh_host_*` files from an existing machine
-> to the new one just to bypass this process. doing so will break ssh identity caching
-> (`WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED`) because multiple machines on your
-> network will share the same cryptographic identity. always re-key instead.
+> **security warning:** never copy `/etc/ssh/ssh_host_*` from an existing machine to a new host; always let NixOS generate a unique host key and re-key via `agenix`.
