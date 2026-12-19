@@ -238,12 +238,24 @@ lib.mkMerge [
     };
   })
 
-  # rclone and khal shared across nixos and nix-on-droid
+  # rclone shared across nixos and nix-on-droid
   (lib.mkIf isLinuxTarget {
-    home.packages = [
-      pkgs.rclone
-      pkgs.khal
-    ];
+    home.packages = [ pkgs.rclone ];
+    age.secrets = lib.optionalAttrs hasRcloneSecret {
+      rclone = {
+        file = rcloneSecret;
+        path = "${configHome}/rclone/rclone.conf";
+        mode = "0600";
+      };
+    };
+  })
+
+  # khal, rclone fuse mounts, and local backup alias (nixos only)
+  (lib.mkIf isNixos {
+    home = {
+      packages = [ pkgs.khal ];
+      shellAliases.bkp-acervo = "rclone copy /mnt/kootion512/var/acervo p052_obscure:acervo --progress --transfers=4 --drive-chunk-size=64M";
+    };
     xdg.configFile."khal/config".text = ''
       [calendars]
       [[unicamp]]
@@ -258,18 +270,6 @@ lib.mkMerge [
       dateformat = %d/%m/%Y
       longdateformat = %d/%m/%Y
     '';
-    age.secrets = lib.optionalAttrs hasRcloneSecret {
-      rclone = {
-        file = rcloneSecret;
-        path = "${configHome}/rclone/rclone.conf";
-        mode = "0600";
-      };
-    };
-  })
-
-  # rclone fuse mounts and local backup alias (nixos only)
-  (lib.mkIf isNixos {
-    home.shellAliases.bkp-acervo = "rclone copy /mnt/kootion512/var/acervo p052_obscure:acervo --progress --transfers=4 --drive-chunk-size=64M";
     systemd.user.services = lib.optionalAttrs hasRcloneSecret (
       builtins.listToAttrs (map mkMountService cfgPim.rcloneRemotes)
     );

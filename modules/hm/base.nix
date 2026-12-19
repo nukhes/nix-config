@@ -183,7 +183,7 @@ lib.mkMerge [
         );
       }
     );
-    home.file = lib.mkIf isNixos { ".zshenv".enable = lib.mkForce false; };
+    home.file = lib.mkIf (isNixos || isDroid) { ".zshenv".enable = lib.mkForce false; };
     home.shellAliases = {
       ls = "eza --icons --color=always --group-directories-first";
       ll = "eza -la --icons --octal-permissions --group-directories-first";
@@ -334,8 +334,8 @@ lib.mkMerge [
     };
     programs.zellij = {
       enable = true;
-      enableZshIntegration = true;
-      attachExistingSession = true;
+      enableZshIntegration = !isDroid;
+      attachExistingSession = !isDroid;
       settings = {
         mouse_mode = true;
         copy_on_select = true;

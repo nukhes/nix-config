@@ -21,6 +21,12 @@ let
   );
 in
 {
+  user = {
+    userName = "nix-on-droid";
+    group = "nix-on-droid";
+    shell = lib.getExe pkgs.zsh;
+  };
+
   my.user = {
     name = config.user.userName;
     group = config.user.group;
@@ -28,10 +34,9 @@ in
 
   time.timeZone = config.my.locale.timeZone;
 
-  user.shell = lib.getExe pkgs.zsh;
-
   environment = {
     etcBackupExtension = ".bak";
+    sessionVariables.ZDOTDIR = "${config.user.home}/.config/zsh";
     # basic posix tools missing from nix-on-droid
     packages = with pkgs; [
       bzip2
@@ -44,11 +49,9 @@ in
       gnutar
       gzip
       hostname
-      man
       ncurses
       openssh
       procps
-      tzdata
       unzip
       util-linux
       which
