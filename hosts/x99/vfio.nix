@@ -61,13 +61,15 @@ let
     ];
     text = ''
       set_console() {
-        local vt_val="$1" fb_op="$2"
+        local vt_val="$1" fb_op="''${2:-}"
         for vt in /sys/class/vtconsole/vtcon*; do
           [ -e "$vt/bind" ] && printf '%s\n' "$vt_val" > "$vt/bind" 2>/dev/null || true
         done
-        for fb in efi-framebuffer simple-framebuffer; do
-          [ -e "/sys/bus/platform/drivers/$fb/$fb_op" ] && printf '%s.0\n' "$fb" > "/sys/bus/platform/drivers/$fb/$fb_op" 2>/dev/null || true
-        done
+        if [ -n "$fb_op" ]; then
+          for fb in efi-framebuffer simple-framebuffer; do
+            [ -e "/sys/bus/platform/drivers/$fb/$fb_op" ] && printf '%s.0\n' "$fb" > "/sys/bus/platform/drivers/$fb/$fb_op" 2>/dev/null || true
+          done
+        fi
       }
 
       restore_gpu() {
@@ -76,12 +78,14 @@ let
           printf '\n' > "/sys/bus/pci/devices/$dev/driver_override" 2>/dev/null || true
         done
         modprobe -r vfio_pci 2>/dev/null || true
-        modprobe -a nvidia nvidia_modeset nvidia_uvm nvidia_drm
+        modprobe -a nvidia nvidia_modeset nvidia_uvm nvidia_drm 2>/dev/null || true
+        modprobe snd_hda_intel 2>/dev/null || true
         [ ! -e "/sys/bus/pci/devices/${gpu.video}/driver" ] && [ -e /sys/bus/pci/drivers/nvidia/bind ] \
           && printf '%s\n' "${gpu.video}" > /sys/bus/pci/drivers/nvidia/bind 2>/dev/null || true
-        [ -e /sys/bus/pci/drivers/snd_hda_intel/bind ] \
+        [ ! -e "/sys/bus/pci/devices/${gpu.audio}/driver" ] && [ -e /sys/bus/pci/drivers/snd_hda_intel/bind ] \
           && printf '%s\n' "${gpu.audio}" > /sys/bus/pci/drivers/snd_hda_intel/bind 2>/dev/null || true
-        set_console 1 bind
+        # rebind vtconsole only; nvidia_drm owns display modesetting
+        set_console 1
         rm -f /run/agetty.autologged
         systemctl start getty@tty1.service || true
         if [ -f "${runDir}/ollama-was-active" ]; then
@@ -92,7 +96,6 @@ let
 
       prepare_gpu() {
         mkdir -p /var/log/libvirt "${runDir}"
-        chmod 700 "${runDir}"
         exec >> /var/log/libvirt/custom_hooks.log 2>&1
         printf '=== [%s] prepare (single gpu passthrough) ===\n' "$(date)"
 
@@ -131,6 +134,12 @@ let
           printf 'vfio-pci\n' > "/sys/bus/pci/devices/$dev/driver_override"
           printf '%s\n' "$dev" > /sys/bus/pci/drivers/vfio-pci/bind 2>/dev/null || true
         done
+        for dev in ${gpu.video} ${gpu.audio}; do
+          if [ "$(basename "$(readlink -f "/sys/bus/pci/devices/$dev/driver" 2>/dev/null || true)")" != "vfio-pci" ]; then
+            printf 'error: %s is not bound to vfio-pci\n' "$dev" >&2
+            false
+          fi
+        done
         trap - ERR
         printf '=== [%s] gpu bound to vfio ===\n' "$(date)"
       }
@@ -155,32 +164,40 @@ let
     text = ''
       rom_path="/sys/bus/pci/devices/${gpu.video}/rom"
       rom_enabled=0
+      tmp_rom=""
       sudo="/run/wrappers/bin/sudo"
-      trap '[ "$rom_enabled" -eq 1 ] && printf "0\n" | "$sudo" tee "$rom_path" >/dev/null || true' EXIT
+      cleanup() {
+        [ "$rom_enabled" -eq 1 ] && printf '0\n' | "$sudo" ${pkgs.coreutils}/bin/tee "$rom_path" >/dev/null || true
+        [ -n "$tmp_rom" ] && rm -f "$tmp_rom"
+      }
+      trap cleanup EXIT
 
       "$sudo" -v
       mkdir -p "${vmCanonicalDir}/isos"
       install -m 0644 "${pkgs.virtio-win.src}" "${vmCanonicalDir}/isos/virtio-win.iso"
       printf 'virtio iso copied to %s/isos/virtio-win.iso\n' "${vmCanonicalDir}"
 
-      printf '1\n' | "$sudo" tee "$rom_path" >/dev/null
+      tmp_rom="$(mktemp "${vmCanonicalDir}/.vbios.rom.XXXXXX")"
+      printf '1\n' | "$sudo" ${pkgs.coreutils}/bin/tee "$rom_path" >/dev/null
       rom_enabled=1
-      "$sudo" cat "$rom_path" > "${vmCanonicalDir}/vbios.rom"
+      "$sudo" ${pkgs.coreutils}/bin/cat "$rom_path" > "$tmp_rom"
+      if [ ! -s "$tmp_rom" ]; then
+        printf 'error: dumped vbios is empty; keeping existing file intact.\n' >&2
+        exit 1
+      fi
+      mv -f "$tmp_rom" "${vmCanonicalDir}/vbios.rom"
+      tmp_rom=""
       printf 'vbios saved to %s/vbios.rom\n' "${vmCanonicalDir}"
     '';
   };
 
   x99VfioRescue = pkgs.writeShellApplication {
     name = "x99-vfio-rescue";
-    runtimeInputs = [
-      pkgs.coreutils
-      pkgs.procps
-      pkgs.systemd
-    ];
+    runtimeInputs = [ pkgs.coreutils ];
     text = ''
       sudo="/run/wrappers/bin/sudo"
-      "$sudo" pkill -9 -x qemu-system-x86_64 2>/dev/null || true
-      "$sudo" systemctl restart libvirtd 2>/dev/null || true
+      "$sudo" ${pkgs.procps}/bin/pkill -9 -x qemu-system-x86_64 2>/dev/null || true
+      "$sudo" ${pkgs.systemd}/bin/systemctl restart libvirtd 2>/dev/null || true
       sleep 1
       "$sudo" ${lib.getExe vfioGpuHook} restore
     '';
@@ -196,6 +213,7 @@ let
       pkgs.util-linux
     ];
     text = ''
+      export LC_ALL=C
       export LIBVIRT_DEFAULT_URI="qemu:///system"
       vm_state() { virsh domstate ${vmName} 2>/dev/null || true; }
 
@@ -224,7 +242,7 @@ let
         for arg in "$@"; do
           case "$arg" in
             -f|--force|force) force=1 ;;
-            -h|--help) printf 'usage: win11-stop [-f|--force]\n'; return 0 ;;
+            -h|--help) printf 'usage: %s [-f|--force]\n' "$(basename "$0")"; return 0 ;;
           esac
         done
         state="$(vm_state)"
@@ -247,7 +265,7 @@ let
         state="$(vm_state)"
         printf 'vm %s: %s\n' "${vmName}" "''${state:-undefined}"
         if [ "$state" = "running" ]; then
-          virsh dominfo ${vmName} 2>/dev/null | grep -E "Id:|Name:|Nome:|CPU|Max memory:|Used memory:|State:|Estado:" || true
+          virsh dominfo ${vmName} 2>/dev/null | grep -E "Id:|Name:|CPU|Max memory:|Used memory:|State:" || true
           virsh qemu-monitor-command ${vmName} --hmp "info usb" 2>/dev/null || true
           virsh domblklist ${vmName} 2>/dev/null || true
         fi
@@ -256,6 +274,7 @@ let
       reattach_device() {
         local vendor="$1" product="$2" alias="$3" label="$4" is_udev="$5"
         (
+          umask 0007
           flock -w 10 9 || exit 0
           [ "$is_udev" -eq 1 ] && sleep 1
           lsusb -d "''${vendor}:''${product}" >/dev/null 2>&1 || exit 0
@@ -286,28 +305,30 @@ let
       }
 
       cmd_usb() {
-        local is_udev=0
+        local is_udev=0 rc=0
         if [ "''${1:-}" = "--udev" ]; then
           is_udev=1
           shift
+        fi
+        [ "$(vm_state)" = "running" ] || return 0
+        if [ "$is_udev" -eq 1 ]; then
           mkdir -p /var/log/libvirt 2>/dev/null || true
           exec >> /var/log/libvirt/custom_hooks.log 2>&1
         fi
-        [ "$(vm_state)" = "running" ] || return 0
-        mkdir -p "${runDir}"
-        chmod 700 "${runDir}" 2>/dev/null || true
+        mkdir -p "${runDir}" 2>/dev/null || true
         if [ -n "''${1:-}" ] && [ -n "''${2:-}" ]; then
           case "$1:$2" in
             ${lib.concatMapStringsSep "\n" (
               d:
               ''${d.vendor}:${d.product}) reattach_device "${d.vendor}" "${d.product}" "${d.alias}" "${d.label}" "$is_udev" ;;''
             ) usbDevices}
-            *) reattach_device "$1" "$2" "ua-usb-custom" "usb device" "$is_udev" ;;
+            *) reattach_device "$1" "$2" "ua-usb-$1-$2" "usb device" "$is_udev" ;;
           esac
         else
           ${lib.concatMapStringsSep "\n" (
-            d: ''reattach_device "${d.vendor}" "${d.product}" "${d.alias}" "${d.label}" "$is_udev"''
+            d: ''reattach_device "${d.vendor}" "${d.product}" "${d.alias}" "${d.label}" "$is_udev" || rc=1''
           ) usbDevices}
+          return "$rc"
         fi
       }
 
@@ -315,8 +336,18 @@ let
         win11-start) cmd_start ;;
         win11-stop) cmd_stop "$@" ;;
         win11-status) cmd_status ;;
-        win11-restart) cmd_stop "$@"; sleep 2; cmd_start ;;
+        win11-restart)
+          for arg in "$@"; do
+            case "$arg" in
+              -h|--help) printf 'usage: win11-restart [-f|--force]\n'; exit 0 ;;
+            esac
+          done
+          cmd_stop "$@"
+          sleep 2
+          cmd_start
+          ;;
         win11-usb-reattach) cmd_usb "$@" ;;
+        *) printf 'unknown command: %s\n' "$(basename "$0")" >&2; exit 1 ;;
       esac
     '';
   };
@@ -353,6 +384,7 @@ in
   };
 
   systemd.tmpfiles.rules = [
+    "d ${runDir} 0770 root libvirtd - -"
     "d ${vmStorageDir} 0775 ${user.name} ${user.group} - -"
     "d ${vmStorageDir}/isos 0775 ${user.name} ${user.group} - -"
     "L+ ${vmCanonicalDir} - - - - ${vmStorageDir}"

@@ -14,6 +14,7 @@ let
   inherit (config.xdg) configHome dataHome;
   inherit (config.my) user;
   cfgWs = config.my.workstation;
+  isGaming = osConfig != null && (osConfig.my.dev.gaming or false);
   hasStylix = config.stylix.enable or false;
   fontName = config.my.font.name;
 
@@ -141,7 +142,7 @@ let
         [
           calibreConfigDir
           calibreLibraryDir
-          "${calibrePkg}/bin/calibredb"
+          "${calibrePkg}"
           "${calibreDesired}"
         ]
         (builtins.readFile "${binPath}/scripts/configure-calibre.sh");
@@ -248,7 +249,7 @@ let
         [
           "${pkgs.python3}/bin/python3"
           "${siteCustomize}"
-          (lib.optionalString isLinux "export LD_LIBRARY_PATH=\"${wheelLibs}\"")
+          (lib.optionalString isLinux ''export LD_LIBRARY_PATH="${wheelLibs}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"'')
           "${buildConstraints}"
           "${xtctoolSrc}"
           "${xtctoolConfig}"
@@ -405,7 +406,7 @@ lib.mkMerge [
   })
 
   # gaming
-  (lib.mkIf isLinux {
+  (lib.mkIf (isLinux && isGaming) {
     programs.prismlauncher = {
       enable = true;
       package = pkgs.prismlauncher.override {
@@ -415,7 +416,7 @@ lib.mkMerge [
         ];
       };
     };
-    home.packages = lib.optionals isLinux [
+    home.packages = [
       pkgs.umu-launcher
       pkgs.protonup-qt
       pkgs.protontricks
@@ -429,7 +430,7 @@ lib.mkMerge [
     home.packages = [ pdfToXtc ] ++ lib.optional isLinux calibrePkg;
     home.activation.configureCalibre = lib.mkIf isLinux (
       lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        if ! ${pkgs.procps}/bin/pgrep -x calibre >/dev/null 2>&1; then
+        if ! ${pkgs.procps}/bin/pgrep -f '/\.calibre-wrapped|/bin/calibre' >/dev/null 2>&1; then
           run ${lib.getExe configureCalibre}
         fi
       ''
@@ -437,13 +438,13 @@ lib.mkMerge [
   }
 
   # pim (vdirsyncer, dino, rbw; rclone and khal are in cli-apps.nix)
-  (lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+  (lib.mkIf isLinux {
     home = {
       packages = [
         pkgs.vdirsyncer
         pkgs.dino
       ];
-      activation.setupVdirsyncerDir = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
+      activation.setupVdirsyncerDir = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         run mkdir -p ${lib.escapeShellArg vdirCfgDir} ${lib.escapeShellArg calDir}
       '';
     };
@@ -453,7 +454,7 @@ lib.mkMerge [
     };
     programs.rbw = {
       enable = hasBwSecret;
-      settings = {
+      settings = lib.mkIf hasBwSecret {
         inherit (user) email;
         base_url = "https://vault.bitwarden.com";
         lock_timeout = 86400;
@@ -468,11 +469,7 @@ lib.mkMerge [
         vdirsyncer-init = {
           Unit = {
             Description = "vdirsyncer initial discover and sync";
-            After = [
-              "agenix.service"
-              "network-online.target"
-            ];
-            Wants = [ "network-online.target" ];
+            After = [ "agenix.service" ];
             ConditionPathExists = vdirCfgFile;
           };
           Service = {
@@ -485,6 +482,7 @@ lib.mkMerge [
         vdirsyncer.Unit = {
           After = [ "vdirsyncer-init.service" ];
           Wants = [ "vdirsyncer-init.service" ];
+          ConditionPathExists = vdirTokenFile;
         };
       }
       // lib.optionalAttrs hasBwSecret {
@@ -672,8 +670,8 @@ lib.mkMerge [
             "**/.git" = true;
             ".vscode" = true;
           };
-          "[jsonc]".editor.defaultFormatter = "vscode.json-language-features";
-          "[json]".editor.defaultFormatter = "vscode.json-language-features";
+          "[jsonc]"."editor.defaultFormatter" = "vscode.json-language-features";
+          "[json]"."editor.defaultFormatter" = "vscode.json-language-features";
           "git.openRepositoryInParentFolders" = "always";
           "workbench.editor.empty.hint" = "hidden";
           "update.showReleaseNotes" = false;

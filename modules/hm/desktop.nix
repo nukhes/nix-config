@@ -8,15 +8,12 @@
 }:
 
 let
-  inherit (pkgs.stdenv.hostPlatform) isLinux;
   os = if osConfig != null then osConfig else { };
-  hasNvidia = lib.any (drv: builtins.match "nvidia" drv != null) (
-    os.services.xserver.videoDrivers or [ ]
-  );
+  hasNvidia = lib.elem "nvidia" (os.services.xserver.videoDrivers or [ ]);
   hasBluetooth = os.hardware.bluetooth.enable or false;
   hasWifi = os.my.hardware.wifi or false;
   hasTailscale = os.services.tailscale.enable or false;
-  deskCfg = os.my.desktop or { };
+  deskCfg = config.my.desktop;
 
   statusPkg = pkgs.callPackage ../../pkgs/status.nix { };
 
@@ -36,17 +33,8 @@ let
 
   lockScreen = pkgs.writeShellApplication {
     name = "lock-screen";
-    runtimeInputs = [ pkgs.coreutils ];
     text = ''
-      if [ -n "''${XSS_SLEEP_LOCK_FD:-}" ]; then
-        /run/wrappers/bin/slock &
-        lock_pid=$!
-        sleep 0.2
-        exec {XSS_SLEEP_LOCK_FD}<&-
-        wait "$lock_pid"
-      else
-        exec /run/wrappers/bin/slock
-      fi
+      exec /run/wrappers/bin/slock
     '';
   };
 
@@ -54,29 +42,20 @@ let
     name = "find-files";
     runtimeInputs = [
       (os.my.suckless.packages.dmenu or pkgs.dmenu)
+      pkgs.coreutils
       pkgs.findutils
       pkgs.xdg-utils
     ];
     text = ''
       [ -d "$HOME/var" ] || exit 0
       selection="$(find "$HOME/var" -not -path '*/.*' -type f | dmenu -i -l 20 "$@" || true)"
-      [ -n "$selection" ] && nohup xdg-open "$selection" >/dev/null 2>&1 &
+      if [ -n "$selection" ]; then
+        nohup xdg-open "$selection" </dev/null >/dev/null 2>&1 &
+      fi
     '';
   };
 
-  sucklessPatch = pkgs.writeShellApplication {
-    name = "suckless-patch";
-    runtimeInputs = [
-      pkgs.coreutils
-      pkgs.curl
-      pkgs.diffutils
-      pkgs.findutils
-      pkgs.git
-      pkgs.gnused
-      pkgs.jq
-    ];
-    text = builtins.readFile "${binPath}/scripts/suckless-patch.sh";
-  };
+  sucklessPatch = pkgs.callPackage ../../pkgs/suckless-patch.nix { };
 
   home = config.home.homeDirectory;
 
@@ -281,8 +260,18 @@ in
         tailscale-systray.enable = hasTailscale;
       };
       systemd.user.services = {
-        blueman-applet.Service.Restart = lib.mkIf hasBluetooth "on-failure";
-        network-manager-applet.Service.Restart = lib.mkIf hasWifi "on-failure";
+        blueman-applet.Service = lib.mkIf hasBluetooth {
+          Restart = "on-failure";
+          RestartSec = 3;
+        };
+        network-manager-applet.Service = lib.mkIf hasWifi {
+          Restart = "on-failure";
+          RestartSec = 3;
+        };
+        tailscale-systray.Service = lib.mkIf hasTailscale {
+          Restart = "on-failure";
+          RestartSec = 3;
+        };
       };
     })
 

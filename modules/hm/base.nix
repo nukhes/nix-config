@@ -87,8 +87,8 @@ lib.mkMerge [
     home.homeDirectory = lib.mkDefault (
       if isDarwin then "/Users/${user.name}" else "/home/${user.name}"
     );
-    home.sessionVariables.NIX_CONFIG_DIR = "${config.home.homeDirectory}/${user.configDirName}";
     home.sessionVariables = {
+      NIX_CONFIG_DIR = "${config.home.homeDirectory}/${user.configDirName}";
       LESSHISTFILE = "-";
       CARGO_HOME = "${config.xdg.dataHome}/cargo";
       GOPATH = "${config.xdg.dataHome}/go";
@@ -151,7 +151,7 @@ lib.mkMerge [
           pkgs.coreutils
           pkgs.findutils
           pkgs.gnused
-          pkgs.libiconv
+          pkgs.iconv
         ];
         text = builtins.replaceStrings [ "#!/usr/bin/env bash\nset -euo pipefail\n" ] [ "" ] (
           builtins.readFile "${binPath}/scripts/kebabify.sh"
@@ -174,6 +174,7 @@ lib.mkMerge [
         name = "mount_kindle";
         runtimeInputs = [
           pkgs.coreutils
+          pkgs.openssh
           pkgs.sshfs
           pkgs.util-linux
           pkgs.xdg-utils
@@ -185,8 +186,8 @@ lib.mkMerge [
     );
     home.file = lib.mkIf (isNixos || isDroid) { ".zshenv".enable = lib.mkForce false; };
     home.shellAliases = {
-      ls = "eza --icons --color=always --group-directories-first";
-      ll = "eza -la --icons --octal-permissions --group-directories-first";
+      ls = "eza --icons=auto --color=auto --group-directories-first";
+      ll = "eza -la --icons=auto --octal-permissions --group-directories-first";
       lt = "eza --tree --level=2";
       cat = "bat --plain";
       nv = ''nvim "$NIX_CONFIG_DIR"'';
@@ -245,8 +246,8 @@ lib.mkMerge [
       '';
       initContent = ''
         setopt interactive_comments hist_reduce_blanks hist_verify auto_pushd pushd_ignore_dups prompt_subst
-        autoload -Uz vcs_info
-        precmd() { vcs_info }
+        autoload -Uz add-zsh-hook vcs_info
+        add-zsh-hook precmd vcs_info
         zstyle ':vcs_info:git:*' formats ' %F{magenta}(%b)%f'
         PROMPT='%F{blue}%~%f''${vcs_info_msg_0_} %(?.%F{green}.%F{red})❯%f '
         zmodload zsh/terminfo 2>/dev/null || true
@@ -272,7 +273,7 @@ lib.mkMerge [
           colorize = 1;
           precision = 10;
           save_definitions_on_exit = 0;
-          save_mode_on_exit = 1;
+          save_mode_on_exit = 0;
         };
         Mode = {
           angle_unit = 1;
@@ -495,7 +496,7 @@ lib.mkMerge [
           fi
         done
         if [ "$_agenix_has_id" -eq 1 ]; then
-          run ${agenixMountScript}
+          run ${agenixMountScript} || warnEcho "[agenix] decryption failed; run agenix-decrypt manually."
         else
           warnEcho "[agenix] no ssh key found in ${lib.concatStringsSep ", " (map toString config.age.identityPaths)}; copy ~/.ssh/id_ed25519 and run agenix-decrypt."
         fi

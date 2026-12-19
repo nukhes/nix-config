@@ -10,27 +10,35 @@ let
 
   dpmsMouseGuard = pkgs.callPackage ../../pkgs/dpms-mouse-guard.nix { };
 
+  # gwd arzopa needs a cvt-rb modeline to avoid panel sync crash
+  arzopaModeName = "1920x1080_rb";
+  arzopaModeline = "138.50 1920 1968 2000 2080 1080 1083 1088 1111 +hsync -vsync";
+
   displayHandler = pkgs.writeShellApplication {
     name = "display-handler";
     runtimeInputs = [
+      pkgs.util-linux
       pkgs.xrandr
       pkgs.xset
     ];
     text = ''
+      out="''${SRANDRD_OUTPUT:-}"
+      [ -n "$out" ] || exit 0
+      exec 9>"''${XDG_RUNTIME_DIR:-/tmp}/x99-display.lock"
+      flock -w 5 9 || exit 0
       case "''${SRANDRD_EVENT:-}" in
         connected)
           case "''${SRANDRD_EDID:-}" in
             E41E0161*)
-              # gwd arzopa needs a cvt-rb modeline to avoid panel sync crash
-              xrandr --newmode "1920x1080_rb" 138.50 1920 1968 2000 2080 1080 1083 1088 1111 +hsync -vsync 2>/dev/null || true
-              xrandr --addmode "$SRANDRD_OUTPUT" "1920x1080_rb" 2>/dev/null || true
-              xrandr --output "$SRANDRD_OUTPUT" --mode "1920x1080_rb"
+              xrandr --newmode "${arzopaModeName}" ${arzopaModeline} 2>/dev/null || true
+              xrandr --addmode "$out" "${arzopaModeName}" 2>/dev/null || true
+              xrandr --output "$out" --mode "${arzopaModeName}" || xrandr --output "$out" --preferred || true
               ;;
-            *) xrandr --output "$SRANDRD_OUTPUT" --preferred ;;
+            *) xrandr --output "$out" --preferred || true ;;
           esac
           xset dpms force on 2>/dev/null || true
           ;;
-        disconnected) xrandr --output "$SRANDRD_OUTPUT" --off 2>/dev/null || true ;;
+        disconnected) xrandr --output "$out" --off 2>/dev/null || true ;;
       esac
     '';
   };
@@ -39,23 +47,32 @@ let
     name = "dpms-wake-handler";
     runtimeInputs = [
       pkgs.coreutils
-      pkgs.gnugrep
+      pkgs.gawk
+      pkgs.util-linux
       pkgs.xrandr
       pkgs.xset
     ];
     text = ''
+      exec 9>"''${XDG_RUNTIME_DIR:-/tmp}/x99-display.lock"
+      flock -w 5 9 || exit 0
       xset dpms force on 2>/dev/null || true
       query="$(xrandr --query 2>/dev/null || true)"
-      if printf '%s\n' "$query" | grep -q "^HDMI-0 connected"; then
-        if printf '%s\n' "$query" | grep -qE "1920x1080(_rb)?[[:space:]].*\*"; then
+      active_hdmi="$(awk '
+        /^HDMI-0 connected/ { in_hdmi = 1; next }
+        in_hdmi && /^[^ ]/ { exit }
+        in_hdmi && /\*/ { print $1; exit }
+      ' <<< "$query")"
+      case "$active_hdmi" in
+        1920x1080|"${arzopaModeName}")
           # force hdmi tmds clock re-sync so gwd arzopa recovers after long dpms sleep
-          xrandr --newmode "1920x1080_rb" 138.50 1920 1968 2000 2080 1080 1083 1088 1111 +hsync -vsync 2>/dev/null || true
-          xrandr --addmode HDMI-0 "1920x1080_rb" 2>/dev/null || true
+          xrandr --newmode "${arzopaModeName}" ${arzopaModeline} 2>/dev/null || true
+          xrandr --addmode HDMI-0 "${arzopaModeName}" 2>/dev/null || true
           xrandr --output HDMI-0 --mode 1280x720 2>/dev/null || true
           sleep 0.3
-          xrandr --output HDMI-0 --mode "1920x1080_rb" 2>/dev/null || true
-        fi
-      fi
+          xrandr --output HDMI-0 --mode "${arzopaModeName}" 2>/dev/null \
+            || xrandr --output HDMI-0 --preferred 2>/dev/null || true
+          ;;
+      esac
     '';
   };
 
@@ -133,18 +150,12 @@ in
       "sb_edac"
       "kvm_amd"
     ];
-    consoleLogLevel = 3;
     kernelParams = [
       "nowatchdog"
       "nmi_watchdog=0"
       "audit=0"
       "transparent_hugepage=always"
       "mitigations=off"
-      "quiet"
-      "loglevel=3"
-      "rd.systemd.show_status=false"
-      "rd.udev.log_level=3"
-      "udev.log_priority=3"
     ];
     kernel.sysctl = {
       "vm.max_map_count" = 2147483642;
@@ -217,7 +228,6 @@ in
   my.hardware.rgb = true;
   my.hardware.keyboard = true;
   my.hardware.x11dwm = true;
-  my.audio.enable = true;
   my.bluetooth.enable = true;
   my.desktop.thunar = true;
   my.desktop.tigervnc = true;
@@ -237,5 +247,4 @@ in
   my.desktop.tray = true;
   my.desktop.xdgDesktop = true;
   my.desktop.zathura = true;
-  my.desktop.autolock = false;
 }

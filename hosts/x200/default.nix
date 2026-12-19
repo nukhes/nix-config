@@ -5,9 +5,6 @@
   ...
 }:
 
-let
-  inherit (config.my) user;
-in
 {
   # filesystems
   fileSystems."/" = {
@@ -74,7 +71,6 @@ in
       "vm.page-cluster" = 0;
       "vm.watermark_boost_factor" = 0;
       "kernel.sched_autogroup_enabled" = 1;
-      "kernel.printk" = "3 3 3 3";
       "net.core.default_qdisc" = "fq_codel";
       "net.ipv4.tcp_congestion_control" = "bbr";
     };
@@ -150,6 +146,9 @@ in
       RuntimeMaxFileSize = "256K";
       Compress = "yes";
     };
+
+    # acpi-cpufreq locks Core 2 Duo to minimum clock under "powersave"
+    tlp.settings.CPU_SCALING_GOVERNOR_ON_BAT = "schedutil";
   };
 
   zramSwap = {
@@ -171,8 +170,6 @@ in
   my.hardware.hidraw = true;
   my.desktop.thunar = true;
   my.desktop.zoteroCompat = true;
-  my.dev.flatpak = true;
-  my.audio.enable = true;
   my.workstation.enableZed = false;
   my.pim.rcloneCacheMaxSize = "10G";
 
@@ -183,7 +180,6 @@ in
   my.desktop.tray = true;
   my.desktop.xdgDesktop = true;
   my.desktop.zathura = true;
-  my.desktop.autolock = false;
 
   home-manager.users.${config.my.user.name} = {
     programs.firefox.profiles.default-profile.settings = {

@@ -3,7 +3,7 @@
 {
   options.my.bluetooth.enable = lib.mkOption {
     type = lib.types.bool;
-    default = true;
+    default = false;
     description = "enable bluetooth, blueman, and power on boot";
   };
 
@@ -13,7 +13,7 @@
       powerOnBoot = lib.mkDefault true;
       settings.General = {
         Experimental = true;
-        FastConnectable = true;
+        FastConnectable = lib.mkDefault (!config.my.hardware.laptop);
       };
     };
 

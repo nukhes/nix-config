@@ -95,12 +95,12 @@ let
   mkHmUserConfig =
     {
       config,
-      extraHmModules,
       hmModules,
     }:
     {
       imports = [
         ../modules/nixos/shared.nix
+        inputs.agenix.homeManagerModules.default
         {
           my = {
             platform = lib.mkDefault config.my.platform;
@@ -112,7 +112,6 @@ let
               lib.filterAttrs (
                 n: _:
                 builtins.elem n [
-                  "enable"
                   "dwm"
                   "picom"
                   "gtk"
@@ -120,7 +119,6 @@ let
                   "tray"
                   "xdgDesktop"
                   "zathura"
-                  "autolock"
                 ]
               ) config.my.desktop
             );
@@ -129,7 +127,6 @@ let
           };
         }
       ]
-      ++ extraHmModules
       ++ hmModules;
       home.stateVersion = "26.05";
     };
@@ -140,7 +137,6 @@ let
       platform,
       defaultSystem,
       baseModules,
-      extraHmModules ? [ ],
     }:
     {
       system ? defaultSystem,
@@ -165,7 +161,7 @@ let
                 backupFileExtension = "hm-bak";
                 extraSpecialArgs = commonSpecialArgs;
                 users.${config.my.user.name} = mkHmUserConfig {
-                  inherit config extraHmModules hmModules;
+                  inherit config hmModules;
                 };
               };
             }
@@ -179,7 +175,6 @@ in
     platform = "nixos";
     defaultSystem = "x86_64-linux";
     baseModules = nixosExtraModules;
-    extraHmModules = [ inputs.agenix.homeManagerModules.default ];
   };
 
   mkDarwinHost = mkSystem {
@@ -187,7 +182,6 @@ in
     platform = "darwin";
     defaultSystem = "aarch64-darwin";
     baseModules = [ inputs.home-manager.darwinModules.home-manager ];
-    extraHmModules = [ inputs.agenix.homeManagerModules.default ];
   };
 
   mkDroidHost =
@@ -228,7 +222,6 @@ in
               extraSpecialArgs = commonSpecialArgs;
               config = mkHmUserConfig {
                 inherit config hmModules;
-                extraHmModules = [ inputs.agenix.homeManagerModules.default ];
               };
             };
           }

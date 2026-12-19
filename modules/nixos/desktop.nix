@@ -7,7 +7,9 @@
 
 let
   inherit (config.my) user;
-  cfg = config.my.desktop or { };
+  cfg = config.my.desktop;
+  hostTailscaleIp = config.my.network.hosts.${config.networking.hostName}.tailscaleIp or "";
+  vncBindIp = if hostTailscaleIp != "" then hostTailscaleIp else "127.0.0.1";
 
   # ---------- tigervnc vars ----------
   x11Env = ''
@@ -79,12 +81,12 @@ let
       SECURITY_ARGS=("-SecurityTypes" "None")
       for pf in "''${XDG_CONFIG_HOME:-$HOME/.config}/tigervnc/passwd" "$HOME/.vnc/passwd"; do
         if [ -f "$pf" ]; then
-          SECURITY_ARGS=("-PasswordFile" "$pf" "-SecurityTypes" "VncAuth,TLSVnc")
+          SECURITY_ARGS=("-PasswordFile" "$pf" "-SecurityTypes" "TLSVnc,VncAuth")
           break
         fi
       done
       exec x0vncserver \
-        -display "$DISPLAY" -rfbport 5900 -AlwaysShared \
+        -display "$DISPLAY" -interface "${vncBindIp}" -rfbport 5900 -AlwaysShared \
         -FrameRate 30 -PollingCycle 30 -CompareFB 1 -MaxProcessorUsage 50 \
         "''${SECURITY_ARGS[@]}"
     '';
@@ -94,16 +96,19 @@ let
   sunshineResolution = pkgs.writeShellApplication {
     name = "sunshine-resolution";
     runtimeInputs = [
+      pkgs.coreutils
       pkgs.gawk
       pkgs.gnugrep
       pkgs.xrandr
     ];
     text = ''
-      OUTPUT="$(xrandr --query | awk '/ connected/{print $1; exit}')"
+      ${x11Env}
+      query="$(xrandr --query 2>/dev/null || true)"
+      OUTPUT="$(awk '/ connected/{print $1; exit}' <<< "$query")"
       [ -n "$OUTPUT" ] || exit 0
       case "''${1:-}" in
         set)
-          MODE="$(xrandr --query | awk -v out="$OUTPUT" '$1 == out { in_out = 1; next } in_out && /^[^ ]/ { exit } in_out && /1440x900/ { print $1; exit }')"
+          MODE="$(awk -v out="$OUTPUT" '$1 == out { in_out = 1; next } in_out && /^[^ ]/ { exit } in_out && /1440x900/ { print $1; exit }' <<< "$query")"
           if [ -z "$MODE" ]; then
             xrandr --newmode "1440x900_60.00" 106.50 1440 1528 1672 1904 900 903 909 934 -hsync +vsync 2>/dev/null || true
             xrandr --addmode "$OUTPUT" "1440x900_60.00" 2>/dev/null || true
@@ -112,7 +117,7 @@ let
           xrandr --output "$OUTPUT" --mode "$MODE"
           ;;
         restore)
-          if xrandr --query | grep -q "1920x1080_rb"; then
+          if grep -q "1920x1080_rb" <<< "$query"; then
             xrandr --output "$OUTPUT" --mode "1920x1080_rb"
           else
             xrandr --output "$OUTPUT" --preferred
@@ -143,7 +148,7 @@ in
     virtualization = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "enable virtualbox, docker, libvirtd, qemu, distrobox, and quickemu";
+      description = "enable docker, libvirtd, qemu, distrobox, and quickemu";
     };
     sunshine = lib.mkOption {
       type = lib.types.bool;
@@ -169,7 +174,7 @@ in
         plugins = [
           (pkgs.thunar-archive-plugin.overrideAttrs (old: {
             postInstall = (old.postInstall or "") + ''
-              ln -s ${pkgs.xarchiver}/libexec/thunar-archive-plugin/xarchiver.tap \
+              ln -sf ${pkgs.xarchiver}/libexec/thunar-archive-plugin/xarchiver.tap \
                 $out/libexec/thunar-archive-plugin/xarchiver.tap
             '';
           }))
@@ -185,7 +190,7 @@ in
           PartOf=graphical-session.target
         '';
       };
-      systemd.services."home-manager-${config.my.user.name}".environment = {
+      systemd.services."home-manager-${user.name}".environment = {
         GIO_USE_VFS = "local";
         GVFS_DISABLE_FUSE = "1";
       };
@@ -210,7 +215,6 @@ in
     })
     (lib.mkIf cfg.virtualization {
       virtualisation = {
-        virtualbox.host.enable = true;
         docker.enable = true;
         libvirtd = {
           enable = true;
@@ -222,7 +226,6 @@ in
         "docker"
         "libvirtd"
         "kvm"
-        "vboxusers"
       ];
       environment.systemPackages = [
         pkgs.distrobox
@@ -261,14 +264,14 @@ in
               auto-detach = "true";
               prep-cmd = prepCmd;
             }
-            {
-              name = "Steam Big Picture";
-              detached = [ "${lib.getExe pkgs.steam} -bigpicture" ];
-              image-path = "steam.png";
-              auto-detach = "true";
-              prep-cmd = prepCmd;
-            }
-          ];
+          ]
+          ++ lib.optional config.programs.steam.enable {
+            name = "Steam Big Picture";
+            detached = [ "${lib.getExe config.programs.steam.package} -bigpicture" ];
+            image-path = "steam.png";
+            auto-detach = "true";
+            prep-cmd = prepCmd;
+          };
         };
       };
       systemd.user.services.sunshine.wants = lib.mkForce [ ];
@@ -278,9 +281,7 @@ in
       ];
     })
     (lib.mkIf cfg.zoteroCompat {
-      my.permittedInsecurePackages = [
-        "firefox-esr-140-bin-unwrapped-140.17.0esr"
-      ];
+      my.permittedInsecureNames = [ "firefox-esr-140-bin-unwrapped" ];
     })
   ];
 }

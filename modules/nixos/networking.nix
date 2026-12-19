@@ -10,22 +10,9 @@ let
 
   # ---------- syncthing (system) ----------
   hostname = config.networking.hostName;
-  hostSecrets = {
-    x99 = {
-      key = "${secretsPath}/syncthing/x99/key.age";
-      cert = "${secretsPath}/syncthing/x99/cert.age";
-    };
-    x200 = {
-      key = "${secretsPath}/syncthing/x200/key.age";
-      cert = "${secretsPath}/syncthing/x200/cert.age";
-    };
-    hackbook = {
-      key = "${secretsPath}/syncthing/hackbook/key.age";
-      cert = "${secretsPath}/syncthing/hackbook/cert.age";
-    };
-  };
-  pair = hostSecrets.${hostname} or null;
-  syncthingEnabled = pair != null && builtins.pathExists pair.key && builtins.pathExists pair.cert;
+  keyPath = "${secretsPath}/syncthing/${hostname}/key.age";
+  certPath = "${secretsPath}/syncthing/${hostname}/cert.age";
+  syncthingEnabled = builtins.pathExists keyPath && builtins.pathExists certPath;
   mkSecret = file: {
     inherit file;
     owner = user.name;
@@ -42,8 +29,8 @@ in
     file = tailscaleKey;
   };
 
-  age.secrets."syncthing-${hostname}-key" = lib.mkIf syncthingEnabled (mkSecret pair.key);
-  age.secrets."syncthing-${hostname}-cert" = lib.mkIf syncthingEnabled (mkSecret pair.cert);
+  age.secrets."syncthing-${hostname}-key" = lib.mkIf syncthingEnabled (mkSecret keyPath);
+  age.secrets."syncthing-${hostname}-cert" = lib.mkIf syncthingEnabled (mkSecret certPath);
 
   services.tailscale = {
     enable = true;

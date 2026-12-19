@@ -1,13 +1,15 @@
 { config, pkgs, ... }:
 
 let
-  userName = config.my.user.name;
+  userName = "pedro";
 in
 {
   my.user = {
-    name = "pedro";
+    name = userName;
     group = "staff";
   };
+
+  time.timeZone = config.my.locale.timeZone;
 
   fonts.packages = [ pkgs.nerd-fonts.${config.my.font.nerdFont} ];
 

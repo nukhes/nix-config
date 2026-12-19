@@ -3,19 +3,15 @@
   lib,
   pkgs,
   secretsPath,
-  osConfig ? null,
   ...
 }:
 
 let
-  inherit (pkgs.stdenv.hostPlatform) isLinux;
-  os = if osConfig != null then osConfig else { };
-  hasNvidia = lib.elem "nvidia" (os.services.xserver.videoDrivers or [ ]);
   mkDefaults = lib.mapAttrs (_: lib.mkDefault);
-  cfg = config.my.hardware or { };
+  cfg = config.my.hardware;
 
   # ---------- input-leap ----------
-  leapCfg = config.my.inputLeap or { };
+  leapCfg = config.my.inputLeap;
   hostName = config.networking.hostName;
   oppositeDirection =
     if leapCfg.peerDirection == "up" then
@@ -63,7 +59,7 @@ let
       yad_pid="" sleep_pid="" last_state="" woken=0
       peer_online() {
         tailscale status --json 2>/dev/null | jq -e --arg peer "$PEER" '
-          .Self.Online == true and any(.Peer // {} | .[]; (.HostName == $peer or (.DNSName | split(".")[0]) == $peer) and .Online == true)
+          .Self.Online == true and any(.Peer // {} | .[]; (.HostName == $peer or ((.DNSName // "") | split(".")[0]) == $peer) and .Online == true)
         ' >/dev/null 2>&1
       }
       stop_tray() {
@@ -98,8 +94,9 @@ let
           tooltip="input leap: off ($PEER)" label="enable bypass"
         fi
         [ "$state" = "$last_state" ] && return 0
-        if printf 'icon:%s\ntooltip:%s\nmenu:%s!%s toggle %s!%s\n' \
-          "$icon" "$tooltip" "$label" "$SELF" "$$" "$menu_icon" >&3 2>/dev/null; then
+        if [ -n "$yad_pid" ] && kill -0 "$yad_pid" 2>/dev/null \
+          && printf 'icon:%s\ntooltip:%s\nmenu:%s!%s toggle %s!%s\n' \
+            "$icon" "$tooltip" "$label" "$SELF" "$$" "$menu_icon" >&3 2>/dev/null; then
           last_state="$state"
         else
           stop_tray
@@ -133,6 +130,7 @@ let
     partOf = [ "graphical-session.target" ];
     after = [ "graphical-session.target" ];
     wantedBy = [ "graphical-session.target" ];
+    unitConfig.StartLimitIntervalSec = 0;
     serviceConfig = {
       inherit ExecStart RestartSec;
       Restart = "on-failure";
@@ -183,6 +181,43 @@ let
 
   # ---------- laptop ----------
   eduroamSecret = "${secretsPath}/wifi/eduroam.age";
+  sleepLock = pkgs.writeShellApplication {
+    name = "slock-sleep-lock";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.procps
+    ];
+    text = ''
+      close_sleep_fd() {
+        if [[ "''${XSS_SLEEP_LOCK_FD:-}" =~ ^[0-9]+$ ]] && [ -e "/dev/fd/$XSS_SLEEP_LOCK_FD" ]; then
+          exec {XSS_SLEEP_LOCK_FD}<&-
+        fi
+      }
+
+      if pgrep -x slock >/dev/null 2>&1; then
+        close_sleep_fd
+        exit 0
+      fi
+
+      locker_pid=""
+      trap '[ -n "$locker_pid" ] && kill "$locker_pid" 2>/dev/null || true' TERM INT
+
+      if [[ "''${XSS_SLEEP_LOCK_FD:-}" =~ ^[0-9]+$ ]] && [ -e "/dev/fd/$XSS_SLEEP_LOCK_FD" ]; then
+        (
+          exec {XSS_SLEEP_LOCK_FD}<&-
+          exec /run/wrappers/bin/slock
+        ) &
+        locker_pid=$!
+        sleep 0.5
+        close_sleep_fd
+      else
+        /run/wrappers/bin/slock &
+        locker_pid=$!
+      fi
+
+      wait "$locker_pid" || true
+    '';
+  };
 
   # ---------- x11-dwm ----------
   sucklessPkgs = config.my.suckless.packages;
@@ -193,7 +228,7 @@ let
     Xft.lcdfilter: lcd${fontconfig.subpixel.lcdfilter}
     Xft.hinting: ${if fontconfig.hinting.enable then "1" else "0"}
     Xft.autohint: ${if fontconfig.hinting.autohint then "1" else "0"}
-    Xft.hintstyle: ${fontconfig.hinting.style}
+    Xft.hintstyle: hint${fontconfig.hinting.style}
   '';
 in
 {
@@ -247,10 +282,13 @@ in
 
   options.my.inputLeap = {
     role = lib.mkOption {
-      type = lib.types.enum [
-        "server"
-        "client"
-      ];
+      type = lib.types.nullOr (
+        lib.types.enum [
+          "server"
+          "client"
+        ]
+      );
+      default = null;
       description = "Whether this host runs as an Input Leap server or client.";
     };
     serverHost = lib.mkOption {
@@ -279,8 +317,16 @@ in
   };
 
   config = lib.mkMerge [
+    (lib.mkIf cfg.inputLeap {
+      assertions = [
+        {
+          assertion = leapCfg.role != null;
+          message = "my.inputLeap.role must be set to \"server\" or \"client\" when my.hardware.inputLeap is enabled.";
+        }
+      ];
+    })
     (lib.mkIf (cfg.inputLeap && isServer) {
-      networking.firewall.allowedTCPPorts = [ leapCfg.port ];
+      # Tailscale interface is trusted; do not expose unencrypted Input Leap on LAN.
       systemd.user.services.input-leap-server =
         mkService "Input Leap KVM Server"
           "${pkgs.input-leap}/bin/input-leaps -f --no-tray --disable-crypto --address :${toString leapCfg.port} --name ${hostName} --config ${serverConf}"
@@ -293,7 +339,7 @@ in
       systemd.user.services.input-leap-client =
         mkService "Input Leap KVM Client"
           "${pkgs.input-leap}/bin/input-leapc -f --no-tray --disable-crypto --name ${hostName} ${leapCfg.serverHost}:${toString leapCfg.port}"
-          2;
+          5;
     })
     (lib.mkIf cfg.nvidiaMaxwell {
       services.xserver = {
@@ -374,19 +420,11 @@ in
       };
     })
     (lib.mkIf cfg.laptop {
-      my.hardware.wifi = true;
-      boot = {
-        kernelParams = [
-          "mem_sleep_default=deep"
-          "quiet"
-          "loglevel=3"
-          "rd.systemd.show_status=false"
-          "rd.udev.log_level=3"
-          "udev.log_priority=3"
-          "vt.global_cursor_default=0"
-        ];
-        consoleLogLevel = lib.mkDefault 3;
-      };
+      my.hardware.wifi = lib.mkDefault true;
+      boot.kernelParams = [
+        "mem_sleep_default=deep"
+        "vt.global_cursor_default=0"
+      ];
       age.secrets.eduroam = lib.mkIf (builtins.pathExists eduroamSecret) {
         file = eduroamSecret;
         path = "/etc/NetworkManager/system-connections/eduroam.nmconnection";
@@ -397,6 +435,21 @@ in
       services.logind.settings.Login = mkDefaults {
         HandleLidSwitch = "suspend";
         HandleLidSwitchExternalPower = "lock";
+      };
+      programs.xss-lock = lib.mkIf cfg.x11dwm {
+        enable = true;
+        extraOptions = [
+          "--ignore-xss"
+          "--transfer-sleep-lock"
+        ];
+        lockerCommand = lib.getExe sleepLock;
+      };
+      systemd.user.services.xss-lock = lib.mkIf cfg.x11dwm {
+        after = [ "graphical-session.target" ];
+        serviceConfig = {
+          Restart = lib.mkForce "on-failure";
+          RestartSec = 3;
+        };
       };
       services.journald.settings.Journal = mkDefaults {
         Storage = "volatile";
@@ -448,17 +501,16 @@ in
               fi
               unset _DID_SYSTEMD_CAT
 
-              trap '${pkgs.systemd}/bin/systemctl --user stop nixos-fake-graphical-session.target 2>/dev/null || true' EXIT TERM INT
+              trap '${pkgs.systemd}/bin/systemctl --user stop nixos-fake-graphical-session.target 2>/dev/null || true' EXIT TERM INT HUP
               ${pkgs.systemd}/bin/systemctl --user stop nixos-fake-graphical-session.target graphical-session.target 2>/dev/null || true
 
               export XDG_SESSION_TYPE=x11
               export XDG_CURRENT_DESKTOP=dwm
               export XDG_SESSION_DESKTOP=dwm
 
-              ${pkgs.systemd}/bin/systemctl --user import-environment \
+              ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd \
                 DISPLAY XAUTHORITY XDG_SESSION_ID XDG_SESSION_TYPE \
-                XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP DBUS_SESSION_BUS_ADDRESS || true
-              ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd --all || true
+                XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP || true
 
               ${pkgs.xrdb}/bin/xrdb -merge ${xresourcesXft}
               xresources="''${XDG_CONFIG_HOME:-$HOME/.config}/X11/Xresources"
@@ -483,18 +535,19 @@ in
         };
         dconf.enable = true;
       };
-      systemd.user.services.polkit-gnome-authentication-agent-1 = {
-        description = "Polkit GNOME Authentication Agent";
-        wantedBy = [ "graphical-session.target" ];
-        partOf = [ "graphical-session.target" ];
-        after = [ "graphical-session.target" ];
-        serviceConfig = {
-          ExecStart = "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1";
-          Restart = "on-failure";
-          RestartSec = 1;
-          TimeoutStopSec = 10;
+      systemd.user.services.polkit-gnome-authentication-agent-1 =
+        (mkService "Polkit GNOME Authentication Agent"
+          "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1"
+          1
+        )
+        // {
+          serviceConfig = {
+            ExecStart = "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1";
+            Restart = "on-failure";
+            RestartSec = 1;
+            TimeoutStopSec = 10;
+          };
         };
-      };
       environment = {
         etc."X11/xinit/xserverrc".source = lib.mkForce (
           pkgs.writeShellScript "xserverrc" ''
@@ -516,10 +569,11 @@ in
     })
     (lib.mkIf cfg.hidraw {
       services.udev.extraRules = ''
-        KERNEL=="hidraw*", SUBSYSTEM=="hidraw", MODE="0666", TAG+="uaccess"
+        KERNEL=="hidraw*", SUBSYSTEM=="hidraw", MODE="0660", TAG+="uaccess"
       '';
     })
     (lib.mkIf cfg.broadcomWifi {
+      my.hardware.wifi = lib.mkDefault true;
       my.permittedInsecureNames = [ "broadcom-sta" ];
       boot = {
         extraModulePackages = [ config.boot.kernelPackages.broadcom_sta ];

@@ -10,9 +10,7 @@ let
   fontName = config.my.font.name;
 in
 {
-  home.packages = [
-    pkgs.tor-browser
-  ];
+  home.packages = lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.tor-browser;
 
   programs.firefox = {
     enable = true;
@@ -146,7 +144,6 @@ in
       "privacy.bounceTrackingProtection.mode" = 1;
       "privacy.clearHistory.cookiesAndStorage" = false;
       "privacy.clearHistory.formdata" = true;
-      "privacy.clearOnShutdown_v2.formdata" = true;
       "privacy.fingerprintingProtection" = true;
       "privacy.globalprivacycontrol.enabled" = true;
       "privacy.history.custom" = true;
@@ -198,14 +195,17 @@ in
     extensions = lib.optional pkgs.stdenv.hostPlatform.isDarwin {
       id = "ddkjiahejlhfcafbddmgiahcphecmpfh";
     };
-    commandLineArgs = [
-      "--ignore-gpu-blocklist"
-      "--enable-unsafe-webgpu"
-      "--enable-features=Vulkan"
-      "--no-first-run"
-      "--no-default-browser-check"
-      "--disable-search-engine-choice-screen"
-      "--disable-features=OptimizationGuideModelDownloading,OptimizationHintsFetching,OptimizationTargetPrediction,OptimizationHints,Translate,PrivacySandboxSettings4,LensOverlay"
-    ];
+    commandLineArgs =
+      lib.optionals (pkgs.stdenv.hostPlatform.isLinux && config.my.workstation.enableZed) [
+        "--ignore-gpu-blocklist"
+        "--enable-unsafe-webgpu"
+        "--enable-features=Vulkan"
+      ]
+      ++ [
+        "--no-first-run"
+        "--no-default-browser-check"
+        "--disable-search-engine-choice-screen"
+        "--disable-features=OptimizationGuideModelDownloading,OptimizationHintsFetching,OptimizationTargetPrediction,OptimizationHints,Translate,PrivacySandboxSettings4,LensOverlay"
+      ];
   };
 }

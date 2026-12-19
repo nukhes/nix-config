@@ -6,9 +6,6 @@
   ...
 }:
 
-let
-  inherit (config.my) user;
-in
 {
   imports = [ inputs.nixos-hardware.nixosModules.apple-macbook-air-6 ];
 
@@ -36,7 +33,7 @@ in
       systemd-boot.enable = true;
       efi.canTouchEfiVariables = true;
     };
-    kernelPackages = lib.mkForce pkgs.linuxPackages_6_18;
+    kernelPackages = pkgs.linuxPackages_6_18;
     initrd.availableKernelModules = [
       "xhci_pci"
       "ahci"
@@ -47,8 +44,6 @@ in
     kernelModules = [
       "kvm-intel"
       "msr"
-      "applesmc"
-      "coretemp"
     ];
     blacklistedKernelModules = [
       "intel_pch_thermal"
@@ -60,7 +55,6 @@ in
     kernelParams = [
       "pci=noaer"
       "pcie_aspm=off"
-      "acpi_osi=!Darwin"
     ];
   };
 
@@ -74,15 +68,13 @@ in
 
   services.mbpfan = {
     enable = true;
-    settings = {
-      general.polling_interval = 5;
-      info = {
-        min_fan_speed = 2000;
-        max_fan_speed = 6200;
-        low_temp = 55;
-        high_temp = 65;
-        max_temp = 75;
-      };
+    settings.general = {
+      polling_interval = 5;
+      min_fan1_speed = 2000;
+      max_fan1_speed = 6200;
+      low_temp = 55;
+      high_temp = 65;
+      max_temp = 75;
     };
   };
 
@@ -100,7 +92,7 @@ in
     serviceConfig.Type = "oneshot";
     script = ''
       set -euo pipefail
-      cur="$(rdmsr -d 0x1FC)"
+      cur="$(rdmsr -u 0x1FC)"
       wrmsr -a 0x1FC "$((cur & ~1))"
     '';
   };
@@ -115,12 +107,12 @@ in
   # nixos module flags
   my.hardware.broadcomWifi = true;
   my.hardware.laptop = true;
+  my.hardware.keyboard = true;
   my.hardware.x11dwm = true;
   my.hardware.hidraw = true;
   my.desktop.thunar = true;
   my.desktop.zoteroCompat = true;
   my.dev.flatpak = true;
-  my.audio.enable = true;
   my.bluetooth.enable = true;
 
   # home manager flags
@@ -131,5 +123,4 @@ in
   my.desktop.tray = true;
   my.desktop.xdgDesktop = true;
   my.desktop.zathura = true;
-  my.desktop.autolock = false;
 }

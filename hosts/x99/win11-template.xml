@@ -139,7 +139,7 @@
     <!-- ISO do Windows 11 -->
     <disk type='file' device='cdrom'>
       <driver name='qemu' type='raw'/>
-      <source file='/var/lib/win11/isos/win11.iso'/>
+      <source file='/var/lib/win11/isos/win11.iso' startupPolicy='optional'/>
       <target dev='sdb' bus='sata'/>
       <readonly/>
       <boot order='2'/>
@@ -149,7 +149,7 @@
     <!-- ISO com Drivers VirtIO -->
     <disk type='file' device='cdrom'>
       <driver name='qemu' type='raw'/>
-      <source file='/var/lib/win11/isos/virtio-win.iso'/>
+      <source file='/var/lib/win11/isos/virtio-win.iso' startupPolicy='optional'/>
       <target dev='sdc' bus='sata'/>
       <readonly/>
       <address type='drive' controller='0' bus='0' target='0' unit='2'/>

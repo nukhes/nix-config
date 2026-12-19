@@ -152,12 +152,12 @@ let
           }
           { print }
           END {
-            if (matched != 1) {
-              printf "[mkSuckless] ERROR (%s): expected 1 match for appendToBlock /%s/ in %s, found %d\n", edit_label, start_re, target_file, matched > "/dev/stderr"
-              exit 1
-            }
             if (in_block) {
               printf "[mkSuckless] ERROR (%s): unterminated appendToBlock /%s/ (missing /%s/) in %s\n", edit_label, start_re, end_re, target_file > "/dev/stderr"
+              exit 1
+            }
+            if (matched != 1) {
+              printf "[mkSuckless] ERROR (%s): expected 1 match for appendToBlock /%s/ in %s, found %d\n", edit_label, start_re, target_file, matched > "/dev/stderr"
               exit 1
             }
           }
@@ -273,7 +273,7 @@ let
     builtins.toJSON (
       map (p: {
         path = "${p}";
-        name = builtins.baseNameOf (toString p);
+        name = if lib.isDerivation p then p.name else builtins.baseNameOf (toString p);
         isLocal = !(lib.isDerivation p);
       }) allPatches
     )

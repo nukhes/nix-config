@@ -24,6 +24,8 @@ fi
 
 if [ "$PLATFORM" = "droid" ]; then
   HOST="${1:-default}"
+elif [ "$PLATFORM" = "darwin" ]; then
+  HOST="${1:-darwin}"
 else
   HOST="${1:-$(hostname -s 2>/dev/null || cat /etc/hostname 2>/dev/null || true)}"
 fi
@@ -93,7 +95,7 @@ case "$PLATFORM" in
     if command -v darwin-rebuild >/dev/null 2>&1; then
       sudo darwin-rebuild switch --flake ".#$HOST"
     else
-      sudo nix --extra-experimental-features 'nix-command flakes' run nix-darwin -- switch --flake ".#$HOST"
+      sudo nix --extra-experimental-features 'nix-command flakes' run github:nix-darwin/nix-darwin -- switch --flake ".#$HOST"
     fi
     ;;
   droid)

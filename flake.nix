@@ -100,20 +100,7 @@
 
       linuxPkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
       sucklessPkgs = nixosConfigurations.x99.config.my.suckless.packages;
-
-      sucklessPatchCli = linuxPkgs.writeShellApplication {
-        name = "suckless-patch";
-        runtimeInputs = [
-          linuxPkgs.coreutils
-          linuxPkgs.curl
-          linuxPkgs.diffutils
-          linuxPkgs.findutils
-          linuxPkgs.git
-          linuxPkgs.gnused
-          linuxPkgs.jq
-        ];
-        text = builtins.readFile ./bin/scripts/suckless-patch.sh;
-      };
+      sucklessPatchCli = linuxPkgs.callPackage ./pkgs/suckless-patch.nix { };
     in
     {
       inherit nixosConfigurations;

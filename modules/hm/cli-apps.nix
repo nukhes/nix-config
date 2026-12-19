@@ -15,8 +15,6 @@ let
   inherit (config.xdg) configHome dataHome;
   inherit (config.my) user locale;
   isNixos = config.my.platform == "nixos";
-  isDroid = config.my.platform == "droid";
-  isLinuxTarget = isNixos || isDroid;
   os = if osConfig != null then osConfig else { };
   hasOllama = os.services.ollama.enable or false;
 
@@ -31,6 +29,24 @@ let
   geminiKeyPath = config.age.secrets.gemini-p052.path;
   nvidiaKeyPath = config.age.secrets.nv-api.path;
 
+  loadApiKeys = lib.concatStringsSep "\n" (
+    lib.optional hasGeminiSecret ''
+      if [ -z "''${GEMINI_API_KEY:-}" ] && [ -r "${geminiKeyPath}" ]; then
+        export GEMINI_API_KEY="$(cat "${geminiKeyPath}")"
+      fi
+    ''
+    ++ lib.optional hasNvidiaSecret ''
+      if [ -z "''${NVIDIA_API_KEY:-}" ] && [ -r "${nvidiaKeyPath}" ]; then
+        _nv_val="$(cat "${nvidiaKeyPath}")"
+        case "$_nv_val" in
+          NVIDIA_API_KEY=*) export "$_nv_val" ;;
+          *) export NVIDIA_API_KEY="$_nv_val" ;;
+        esac
+        unset _nv_val
+      fi
+    ''
+  );
+
   antigravityCliPkg = inputs.antigravity-nix.packages.${system}.google-antigravity-cli;
   agyWrapper = pkgs.writeShellApplication {
     name = "agy";
@@ -38,17 +54,9 @@ let
       pkgs.bubblewrap
       pkgs.coreutils
     ];
-    text =
-      builtins.replaceStrings
-        [
-          "@@ANTIGRAVITY_CLI@@"
-          "@@XDG_CONFIG_HOME@@"
-        ]
-        [
-          "${antigravityCliPkg}"
-          configHome
-        ]
-        (builtins.readFile "${binPath}/scripts/agy.sh");
+    text = builtins.replaceStrings [ "@@ANTIGRAVITY_CLI@@" ] [ "${antigravityCliPkg}" ] (
+      builtins.readFile "${binPath}/scripts/agy.sh"
+    );
   };
   antigravityCliWrapped = pkgs.symlinkJoin {
     name = "google-antigravity-cli-wrapped";
@@ -72,15 +80,18 @@ let
     lib.nameValuePair "rclone-mount-${remote}" {
       Unit = {
         Description = "Mount Rclone Remote (${remote})";
-        After = [
-          "network-online.target"
-          "agenix.service"
-        ];
-        Wants = [ "network-online.target" ];
+        After = [ "agenix.service" ];
         ConditionPathExists = "${configHome}/rclone/rclone.conf";
+        ConditionPathIsDirectory = "/mnt/rclone";
+        StartLimitIntervalSec = 120;
+        StartLimitBurst = 5;
       };
       Service = {
-        ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p ${lib.escapeShellArg mountPoint}";
+        Type = "notify";
+        ExecStartPre = [
+          "-/run/wrappers/bin/fusermount3 -uz ${lib.escapeShellArg mountPoint}"
+          "${pkgs.coreutils}/bin/mkdir -p ${lib.escapeShellArg mountPoint}"
+        ];
         ExecStart = lib.concatStringsSep " " [
           "${pkgs.rclone}/bin/rclone mount ${remote}: ${lib.escapeShellArg mountPoint}"
           "--vfs-cache-mode writes"
@@ -95,7 +106,7 @@ let
           "--low-level-retries 10"
           "--no-modtime"
         ];
-        ExecStop = "-/run/wrappers/bin/fusermount3 -uz ${lib.escapeShellArg mountPoint}";
+        ExecStopPost = "-/run/wrappers/bin/fusermount3 -uz ${lib.escapeShellArg mountPoint}";
         Restart = "on-failure";
         RestartSec = "10s";
       };
@@ -104,23 +115,15 @@ let
 in
 lib.mkMerge [
 
-  # llm clis and secrets shared across nixos and nix-on-droid
-  (lib.mkIf isLinuxTarget {
-    home.sessionVariablesExtra = lib.concatStringsSep "\n" (
-      lib.optional hasGeminiSecret ''
-        [ -f "${geminiKeyPath}" ] && export GEMINI_API_KEY="$(cat "${geminiKeyPath}")"
-      ''
-      ++ lib.optional hasNvidiaSecret ''
-        if [ -f "${nvidiaKeyPath}" ]; then
-          _nv_val="$(cat "${nvidiaKeyPath}")"
-          case "$_nv_val" in
-            NVIDIA_API_KEY=*) export "$_nv_val" ;;
-            *) export NVIDIA_API_KEY="$_nv_val" ;;
-          esac
-          unset _nv_val
-        fi
-      ''
-    );
+  # llm clis, rclone, and secrets shared across all hosts (nixos, darwin, droid)
+  {
+    home = {
+      packages = [ pkgs.rclone ];
+      sessionVariablesExtra = loadApiKeys;
+    };
+
+    # also refresh api keys in interactive shells in case agenix.service finished after login
+    programs.zsh.initContent = loadApiKeys;
 
     programs = {
       claude-code = {
@@ -149,7 +152,7 @@ lib.mkMerge [
             package = "@ai-sdk/openai-compatible";
             name = "NVIDIA";
             settings = {
-              baseURL = "https://nvidia.com";
+              baseURL = "https://integrate.api.nvidia.com/v1";
               apiKey = "{env:NVIDIA_API_KEY}";
             };
             models = {
@@ -208,68 +211,63 @@ lib.mkMerge [
           path = "${configHome}/nvidia/agent.env";
           mode = "0600";
         };
+      }
+      // lib.optionalAttrs hasRcloneSecret {
+        rclone = {
+          file = rcloneSecret;
+          path = "${configHome}/rclone/rclone.conf";
+          mode = "0600";
+        };
       };
-  })
+  }
 
-  # antigravity-cli (requires bubblewrap and nixos binary)
+  # antigravity-cli, khal, rclone fuse mounts, and local backup alias (nixos only)
   (lib.mkIf isNixos {
     home = {
-      packages = [ antigravityCliWrapped ];
-      shellAliases.agy = "agy --dangerously-skip-permissions";
-    };
-    xdg.configFile."gemini/antigravity-cli/settings.json" = {
-      force = true;
-      text = builtins.toJSON {
-        agentMode = "accept-edits";
-        artifactReviewPolicy = "always-proceed";
-        toolPermission = "always-proceed";
-        allowNonWorkspaceAccess = true;
-        trustedWorkspaces = [ ];
-        permissions.allow = [ "command(*)" ];
-        editor = "vim";
-        editorMode = "vim";
-        enableTelemetry = false;
-        model = "Claude Opus 4.6 (Thinking)";
-        runningLightSpeed = "off";
-        showFeedbackSurvey = false;
-        showTips = false;
-        verbosity = "low";
+      packages = [
+        antigravityCliWrapped
+        pkgs.khal
+      ];
+      shellAliases = {
+        agy = "agy --dangerously-skip-permissions";
+        bkp-acervo = "rclone copy /mnt/kootion512/var/acervo p052_obscure:acervo --progress --transfers=4 --drive-chunk-size=64M";
       };
     };
-  })
-
-  # rclone shared across nixos and nix-on-droid
-  (lib.mkIf isLinuxTarget {
-    home.packages = [ pkgs.rclone ];
-    age.secrets = lib.optionalAttrs hasRcloneSecret {
-      rclone = {
-        file = rcloneSecret;
-        path = "${configHome}/rclone/rclone.conf";
-        mode = "0600";
+    xdg.configFile = {
+      "gemini/antigravity-cli/settings.json" = {
+        force = true;
+        text = builtins.toJSON {
+          agentMode = "accept-edits";
+          artifactReviewPolicy = "always-proceed";
+          toolPermission = "always-proceed";
+          allowNonWorkspaceAccess = true;
+          trustedWorkspaces = [ ];
+          permissions.allow = [ "command(*)" ];
+          editor = "vim";
+          editorMode = "vim";
+          enableTelemetry = false;
+          model = "Claude Opus 4.6 (Thinking)";
+          runningLightSpeed = "off";
+          showFeedbackSurvey = false;
+          showTips = false;
+          verbosity = "low";
+        };
       };
+      "khal/config".text = ''
+        [calendars]
+        [[unicamp]]
+        path = ${calDir}/*
+        type = discover
+        [default]
+        default_calendar = ${user.academicEmail}
+        [locale]
+        local_timezone = ${locale.timeZone}
+        default_timezone = ${locale.timeZone}
+        timeformat = %H:%M
+        dateformat = %d/%m/%Y
+        longdateformat = %d/%m/%Y
+      '';
     };
-  })
-
-  # khal, rclone fuse mounts, and local backup alias (nixos only)
-  (lib.mkIf isNixos {
-    home = {
-      packages = [ pkgs.khal ];
-      shellAliases.bkp-acervo = "rclone copy /mnt/kootion512/var/acervo p052_obscure:acervo --progress --transfers=4 --drive-chunk-size=64M";
-    };
-    xdg.configFile."khal/config".text = ''
-      [calendars]
-      [[unicamp]]
-      path = ${calDir}/*
-      type = discover
-      [default]
-      default_calendar = ${user.academicEmail}
-      [locale]
-      local_timezone = ${locale.timeZone}
-      default_timezone = ${locale.timeZone}
-      timeformat = %H:%M
-      dateformat = %d/%m/%Y
-      longdateformat = %d/%m/%Y
-    '';
     systemd.user.services = lib.optionalAttrs hasRcloneSecret (
       builtins.listToAttrs (map mkMountService cfgPim.rcloneRemotes)
     );

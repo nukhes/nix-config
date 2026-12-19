@@ -26,6 +26,17 @@ in
       groups.${user.group} = { };
     };
 
+    boot = {
+      consoleLogLevel = lib.mkDefault 3;
+      kernelParams = [
+        "quiet"
+        "loglevel=3"
+        "rd.systemd.show_status=false"
+        "rd.udev.log_level=3"
+        "udev.log_priority=3"
+      ];
+    };
+
     age.identityPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
 
     systemd.tmpfiles.rules = [

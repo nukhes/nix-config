@@ -28,9 +28,11 @@ let
 
   colors = if stylixEnable then config.lib.stylix.colors.withHashtag else fallbackColors;
 
-  fontFamily = if stylixEnable then config.stylix.fonts.monospace.name else "monospace";
-  terminalSize = if stylixEnable then toString config.stylix.fonts.sizes.terminal else "10";
-  desktopSize = if stylixEnable then toString config.stylix.fonts.sizes.desktop else "10";
+  fontFamily = if stylixEnable then config.stylix.fonts.monospace.name else config.my.font.name;
+  terminalSize =
+    if stylixEnable then toString config.stylix.fonts.sizes.terminal else toString config.my.font.size;
+  desktopSize =
+    if stylixEnable then toString config.stylix.fonts.sizes.desktop else toString config.my.font.size;
 
   theme = {
     inherit colors;

@@ -74,7 +74,7 @@ in
       default = {
         x99 = {
           tailscaleIp = "100.85.133.21";
-          syncthingId = "6XKO7MN-7XE4EDE-BVNJZO4-JGN4TJG-CCLSEBJ-3JNVY2B-MTTQCAC";
+          syncthingId = "6XKO7MN-7XE4EDE-BVNJZO4-JGN4TJG-CCLSEBJ-3JNVY2B-PD3ZX6B-MTTQCAC";
         };
         x200 = {
           tailscaleIp = "100.121.63.42";
@@ -103,11 +103,6 @@ in
     };
 
     desktop = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "enable linux desktop modules";
-      };
       dwm = lib.mkOption {
         type = lib.types.bool;
         default = false;
@@ -142,11 +137,6 @@ in
         type = lib.types.bool;
         default = false;
         description = "enable zathura with vimtex and synctex";
-      };
-      autolock = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "enable graphical session autolock";
       };
     };
 

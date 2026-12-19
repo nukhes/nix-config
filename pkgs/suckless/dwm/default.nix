@@ -104,12 +104,6 @@ mkSuckless {
       text = "#include <X11/XF86keysym.h>";
     }
     {
-      label = "dwm-borderpx";
-      type = "replace";
-      old = "static const unsigned int borderpx  = 1;";
-      new = "static const unsigned int borderpx  = 1;";
-    }
-    {
       label = "dwm-modkey-super";
       type = "replace";
       old = "#define MODKEY Mod1Mask";
