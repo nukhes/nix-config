@@ -28,6 +28,10 @@ in
 
     age.identityPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
 
+    systemd.tmpfiles.rules = [
+      "d '/mnt/rclone' 0750 ${user.name} ${user.group} - -"
+    ];
+
     networking.networkmanager.enable = lib.mkDefault true;
     hardware.enableRedistributableFirmware = lib.mkDefault true;
 

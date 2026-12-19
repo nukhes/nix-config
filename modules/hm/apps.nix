@@ -492,7 +492,7 @@ lib.mkMerge [
           Unit = {
             Description = "Unlock Bitwarden vault (rbw) via agenix";
             After = [ "agenix.service" ];
-            ConditionPathExists = bwSecretPath;
+            ConditionPathExists = builtins.replaceStrings [ "\${XDG_RUNTIME_DIR}" ] [ "%t" ] bwSecretPath;
           };
           Service = {
             Type = "oneshot";

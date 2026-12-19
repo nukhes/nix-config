@@ -35,6 +35,30 @@ let
     '';
   };
 
+  dpmsWakeHandler = pkgs.writeShellApplication {
+    name = "dpms-wake-handler";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gnugrep
+      pkgs.xrandr
+      pkgs.xset
+    ];
+    text = ''
+      xset dpms force on 2>/dev/null || true
+      query="$(xrandr --query 2>/dev/null || true)"
+      if printf '%s\n' "$query" | grep -q "^HDMI-0 connected"; then
+        if printf '%s\n' "$query" | grep -qE "1920x1080(_rb)?[[:space:]].*\*"; then
+          # force hdmi tmds clock re-sync so gwd arzopa recovers after long dpms sleep
+          xrandr --newmode "1920x1080_rb" 138.50 1920 1968 2000 2080 1080 1083 1088 1111 +hsync -vsync 2>/dev/null || true
+          xrandr --addmode HDMI-0 "1920x1080_rb" 2>/dev/null || true
+          xrandr --output HDMI-0 --mode 1280x720 2>/dev/null || true
+          sleep 0.3
+          xrandr --output HDMI-0 --mode "1920x1080_rb" 2>/dev/null || true
+        fi
+      fi
+    '';
+  };
+
   mkGuiService = description: ExecStart: RestartSec: {
     inherit description;
     after = [ "graphical-session.target" ];
@@ -106,13 +130,21 @@ in
       "mei_me"
       "mei"
       "lpc_ich"
+      "sb_edac"
+      "kvm_amd"
     ];
+    consoleLogLevel = 3;
     kernelParams = [
       "nowatchdog"
       "nmi_watchdog=0"
       "audit=0"
       "transparent_hugepage=always"
       "mitigations=off"
+      "quiet"
+      "loglevel=3"
+      "rd.systemd.show_status=false"
+      "rd.udev.log_level=3"
+      "udev.log_priority=3"
     ];
     kernel.sysctl = {
       "vm.max_map_count" = 2147483642;
@@ -123,7 +155,7 @@ in
   # display
   services.xserver.displayManager.sessionCommands = ''
     ${pkgs.xset}/bin/xset s 600
-    ${pkgs.xset}/bin/xset dpms 0 0 600
+    ${pkgs.xset}/bin/xset dpms 600 0 0
   '';
 
   systemd.user.services = {
@@ -133,7 +165,7 @@ in
         1;
     dpms-mouse-guard =
       mkGuiService "Disable pointer devices during DPMS screen sleep so only keyboard wakes monitor"
-        (lib.getExe dpmsMouseGuard)
+        "${lib.getExe dpmsMouseGuard} ${lib.getExe dpmsWakeHandler}"
         2;
   };
 
@@ -163,7 +195,6 @@ in
 
   boot.extraModprobeConfig = ''
     options snd_hda_intel power_save=0 power_save_controller=N
-    options snd_usb_audio nrpacks=1
   '';
 
   hardware.cpu.intel.updateMicrocode = false;

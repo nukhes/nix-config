@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
@@ -20,6 +21,26 @@ stop(int s)
 {
 	(void)s;
 	running = 0;
+}
+
+static int
+ignore_xerror(Display *dpy, XErrorEvent *ev)
+{
+	(void)dpy;
+	(void)ev;
+	return 0;
+}
+
+static void
+run_wake_cmd(const char *cmd)
+{
+	if (!cmd || !*cmd)
+		return;
+	pid_t pid = fork();
+	if (pid == 0) {
+		execl(cmd, cmd, (char *)NULL);
+		_exit(127);
+	}
 }
 
 static void
@@ -51,14 +72,25 @@ sync_pointers(Display *dpy, Atom prop, bool enable)
 }
 
 int
-main(void)
+main(int argc, char **argv)
 {
+	const char *wake_cmd = argc > 1 ? argv[1] : NULL;
+
 	struct sigaction sa;
 	memset(&sa, 0, sizeof(sa));
 	sigemptyset(&sa.sa_mask);
 	sa.sa_handler = stop;
 	sigaction(SIGINT, &sa, NULL);
 	sigaction(SIGTERM, &sa, NULL);
+
+	struct sigaction sa_chld;
+	memset(&sa_chld, 0, sizeof(sa_chld));
+	sigemptyset(&sa_chld.sa_mask);
+	sa_chld.sa_handler = SIG_IGN;
+	sa_chld.sa_flags = SA_NOCLDWAIT;
+	sigaction(SIGCHLD, &sa_chld, NULL);
+
+	XSetErrorHandler(ignore_xerror);
 
 	Display *dpy = XOpenDisplay(NULL);
 	if (!dpy) {
@@ -83,12 +115,16 @@ main(void)
 	XISelectEvents(dpy, root, &em, 1);
 
 	struct pollfd pfd = { .fd = ConnectionNumber(dpy), .events = POLLIN };
+	bool was_asleep = false;
 
 	while (running) {
 		CARD16 lvl = DPMSModeOn;
 		BOOL st = False;
 		bool asleep = DPMSInfo(dpy, &lvl, &st) && st && lvl != DPMSModeOn;
 		sync_pointers(dpy, prop, !asleep);
+		if (was_asleep && !asleep)
+			run_wake_cmd(wake_cmd);
+		was_asleep = asleep;
 
 		while (XPending(dpy) > 0) {
 			XEvent xev;
