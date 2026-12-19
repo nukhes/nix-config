@@ -36,7 +36,7 @@ stdenv.mkDerivation (finalAttrs: {
     libGL
   ];
 
-  # Upstream release archive is gzip-compressed despite its .tar.zst filename.
+  # upstream archive is gzip-compressed despite .tar.zst filename
   unpackPhase = ''tar -xzf "$src"'';
 
   installPhase = ''

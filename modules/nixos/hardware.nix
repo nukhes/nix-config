@@ -92,10 +92,10 @@ let
         local state icon tooltip label menu_icon
         if service_active; then
           state=active icon=barrier-connected menu_icon=barrier-disconnected
-          tooltip="Input Leap: ativo ($PEER)" label="Desligar bypass"
+          tooltip="input leap: active ($PEER)" label="disable bypass"
         else
           state=inactive icon=barrier-disconnected menu_icon=barrier-connected
-          tooltip="Input Leap: desligado ($PEER)" label="Ligar bypass"
+          tooltip="input leap: off ($PEER)" label="enable bypass"
         fi
         [ "$state" = "$last_state" ] && return 0
         if printf 'icon:%s\ntooltip:%s\nmenu:%s!%s toggle %s!%s\n' \
@@ -185,142 +185,7 @@ let
   eduroamSecret = "${secretsPath}/wifi/eduroam.age";
 
   # ---------- x11-dwm ----------
-  stylixEnable = config.stylix.enable or false;
-  stylixColors =
-    if stylixEnable then
-      config.lib.stylix.colors.withHashtag
-    else
-      {
-        base00 = "1a1a1a";
-        base02 = "3a3a3a";
-        base05 = "d0d0d0";
-        base0D = "5a9e8f";
-        base08 = "e06c75";
-        base0B = "98c379";
-        base0A = "d19a66";
-        base0E = "c678dd";
-        base0C = "56b6c2";
-        base03 = "2a2a2a";
-        base07 = "f0f0f0";
-      };
-  c = stylixColors;
-  stylixFont = if stylixEnable then config.stylix.fonts.monospace.name else "monospace";
-  stylixTerminalSize = if stylixEnable then toString config.stylix.fonts.sizes.terminal else "10";
-  stylixDesktopSize = if stylixEnable then toString config.stylix.fonts.sizes.desktop else "10";
-  termFont = "${stylixFont}:size=${stylixTerminalSize}:antialias=true:autohint=true";
-  dwmFont = "${stylixFont}:size=${stylixDesktopSize}";
-  dwmColorsHeader = pkgs.writeText "dwm-colors.h" ''
-    static const char normbgcolor[]     = "${c.base00}";
-    static const char normbordercolor[] = "${c.base02}";
-    static const char normfgcolor[]     = "${c.base05}";
-    static const char selfgcolor[]      = "${c.base0D}";
-    static const char selbordercolor[]  = "${c.base0D}";
-    static const char selbgcolor[]      = "${c.base02}";
-    static const char *colors[][3]      = {
-    	[SchemeNorm] = { normfgcolor, normbgcolor, normbordercolor },
-    	[SchemeSel]  = { selfgcolor,  selbgcolor,  selbordercolor  },
-    };
-  '';
-  dwmCommandsHeader = pkgs.writeText "dwm-commands.h" ''
-    #define DMENU_ARGS "-m", dmenumon, "-fn", dmenufont, "-nb", normbgcolor, "-nf", normfgcolor, "-sb", selbgcolor, "-sf", selfgcolor, NULL
-    #define CMD(...) { .v = (const char*[]){ __VA_ARGS__, NULL } }
-    #define VOL(args) SHCMD("wpctl " args " && systemctl --user kill -s USR1 status.service")
-    static const char *dmenucmd[] = { "dmenu_run", DMENU_ARGS };
-    static const char *findcmd[]  = { "find-files", DMENU_ARGS };
-    static const char *termcmd[]  = { "st", NULL };
-  '';
-  dwmExtraKeys = pkgs.writeText "dwm-keys.h" ''
-    	{ MODKEY|ShiftMask, XK_b,                     spawn, CMD("firefox") },
-    	{ MODKEY|ShiftMask, XK_f,                     spawn, CMD("thunar") },
-    	{ MODKEY|ShiftMask, XK_l,                     spawn, CMD("lock-screen") },
-    	{ MODKEY|ShiftMask, XK_s,                     spawn, CMD("screenshot") },
-    	{ MODKEY|ShiftMask, XK_p,                     spawn, {.v = findcmd } },
-    	{ 0,                XK_Print,                 spawn, CMD("screenshot") },
-    	{ 0,                XF86XK_AudioRaiseVolume,  spawn, VOL("set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 10%+") },
-    	{ 0,                XF86XK_AudioLowerVolume,  spawn, VOL("set-volume @DEFAULT_AUDIO_SINK@ 10%-") },
-    	{ 0,                XF86XK_AudioMute,         spawn, VOL("set-mute @DEFAULT_AUDIO_SINK@ toggle") },
-    	{ 0,                XF86XK_AudioMicMute,      spawn, CMD("wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle") },
-    	{ 0,                XF86XK_MonBrightnessUp,   spawn, CMD("brightnessctl", "set", "+5%") },
-    	{ 0,                XF86XK_MonBrightnessDown, spawn, CMD("brightnessctl", "set", "5%-") },
-  '';
-  dwmPkg = pkgs.dwm.overrideAttrs (old: {
-    postPatch = (old.postPatch or "") + ''
-      substituteInPlace dwm.c \
-        --replace-fail 'if (arg->v == dmenucmd)' \
-                       'if (arg->v == dmenucmd || arg->v == findcmd)'
-      substituteInPlace config.def.h \
-        --replace-fail '/* See LICENSE file for copyright and license details. */' \
-                       $'/* See LICENSE file for copyright and license details. */\n#include <X11/XF86keysym.h>' \
-        --replace-fail 'static const unsigned int borderpx  = 1;' \
-                       'static const unsigned int borderpx  = 2;' \
-        --replace-fail 'static const char *fonts[]          = { "monospace:size=10" };' \
-                       'static const char *fonts[]          = { "${dwmFont}" };' \
-        --replace-fail 'static const char dmenufont[]       = "monospace:size=10";' \
-                       'static const char dmenufont[]       = "${dwmFont}";'
-      awk '
-        /^static const char col_gray1\[\]/ {
-          while ((getline line < "${dwmColorsHeader}") > 0) print line
-          in_colors = 1; matched_colors = 1; next
-        }
-        in_colors && /^\};/ { in_colors = 0; next }
-        in_colors { next }
-        /^static const char \*dmenucmd\[\]/ {
-          while ((getline line < "${dwmCommandsHeader}") > 0) print line
-          matched_cmds = 1; next
-        }
-        /^static const char \*termcmd\[\]/ { next }
-        /^static const Key keys\[\] = \{/ { in_keys = 1 }
-        in_keys && /^\};/ {
-          while ((getline line < "${dwmExtraKeys}") > 0) print line
-          in_keys = 0; matched_keys = 1
-        }
-        { print }
-        END { if (!matched_colors || !matched_cmds || !matched_keys) exit 1 }
-      ' config.def.h > config.def.h.tmp && mv config.def.h.tmp config.def.h
-    '';
-  });
-  ansiMid = [
-    c.base08
-    c.base0B
-    c.base0A
-    c.base0D
-    c.base0E
-    c.base0C
-  ];
-  stColorsHeader = pkgs.writeText "st-colors.h" ''
-    static const char *colorname[] = {
-    ${lib.concatMapStringsSep "\n" (hex: "\t\"${hex}\",") (
-      [ c.base00 ]
-      ++ ansiMid
-      ++ [
-        c.base05
-        c.base03
-      ]
-      ++ ansiMid
-      ++ [ c.base07 ]
-    )}
-    	[255] = 0,
-    	"${c.base05}", "${c.base00}", "${c.base05}", "${c.base00}",
-    };
-  '';
-  stPkg = pkgs.st.overrideAttrs (old: {
-    postPatch = (old.postPatch or "") + ''
-      substituteInPlace config.def.h \
-        --replace-fail 'static char *font = "Liberation Mono:pixelsize=12:antialias=true:autohint=true";' \
-                       'static char *font = "${termFont}";' \
-        --replace-fail 'static int borderpx = 2;' \
-                       'static int borderpx = 0;'
-      awk '
-        /^static const char \*colorname\[\] = \{/ {
-          while ((getline line < "${stColorsHeader}") > 0) print line
-          skip = 1; matched = 1; next
-        }
-        skip && /^\};/ { skip = 0; next }
-        !skip { print }
-        END { if (!matched) exit 1 }
-      ' config.def.h > config.def.h.tmp && mv config.def.h.tmp config.def.h
-    '';
-  });
+  sucklessPkgs = config.my.suckless.packages;
 in
 {
   options.my.hardware = {
@@ -332,42 +197,42 @@ in
     inputLeap = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Ativa Input Leap (KVM por rede).";
+      description = "enable input leap network kvm";
     };
     nvidiaMaxwell = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Ativa driver NVIDIA legacy Maxwell (serie 5xx).";
+      description = "enable legacy nvidia maxwell driver (5xx series)";
     };
     rgb = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Ativa desligar RGB de periférico Sino Wealth (hidraw).";
+      description = "disable rgb on sino wealth hidraw device";
     };
     keyboard = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Ativa keyd (remapeamento de teclado) e repetição X11.";
+      description = "enable keyd keyboard remapping and x11 key repeat";
     };
     laptop = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Ajustes de laptop (energia, lid, journald, tlp, eduroam).";
+      description = "enable laptop power, lid, journald, tlp, and eduroam settings";
     };
     x11dwm = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Ativa X11, ly display manager, dwm, st, dmenu, slock.";
+      description = "enable x11, ly, dwm, st, dmenu, and slock";
     };
     hidraw = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Permissão de leitura/escrita em dispositivos hidraw.";
+      description = "allow read/write access to hidraw devices";
     };
     broadcomWifi = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Driver Broadcom STA (wl) para WiFi.";
+      description = "enable broadcom sta wifi driver";
     };
   };
 
@@ -560,7 +425,7 @@ in
           enable = true;
           windowManager.dwm = {
             enable = true;
-            package = dwmPkg;
+            package = sucklessPkgs.dwm;
           };
           displayManager.sessionCommands = ''
             ${pkgs.systemd}/bin/systemctl --user stop nixos-fake-graphical-session.target graphical-session.target 2>/dev/null || true
@@ -577,7 +442,10 @@ in
         extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
       };
       programs = {
-        slock.enable = true;
+        slock = {
+          enable = true;
+          package = sucklessPkgs.slock;
+        };
         dconf.enable = true;
       };
       systemd.user.services.polkit-gnome-authentication-agent-1 = {
@@ -595,8 +463,8 @@ in
       environment = {
         pathsToLink = [ "/share/icons" ];
         systemPackages = [
-          pkgs.dmenu
-          stPkg
+          sucklessPkgs.dmenu
+          sucklessPkgs.st
           pkgs.xsetroot
           pkgs.gparted
           pkgs.hicolor-icon-theme

@@ -46,6 +46,10 @@ sudo nixos-rebuild switch --flake .#$(hostname)
 nix-on-droid switch --flake .#droid
 ```
 
+## suckless patching architecture
+
+The three-layer patching architecture for `dwm`, `st`, `dmenu`, and `slock` (`mkSuckless`, strict `--fuzz=0` Patch Bundles, Stylix integration, `suckless-patch` CLI workflow, and upgrade playbooks) is documented in [docs/suckless-patching.md](docs/suckless-patching.md).
+
 ## windows 11 vfio vm (arcgis pro)
 
 The single-GPU passthrough virtual machine on `x99` (including VBIOS, ISO placement,

@@ -106,47 +106,47 @@ in
       enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "Ativa módulos de desktop Linux (dwm, picom, gtk, etc.).";
+        description = "enable linux desktop modules";
       };
       dwm = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "Ativa dwm, status bar, screenshot, lock-screen, find-files.";
+        description = "enable dwm, status bar, screenshot, lock-screen, and find-files";
       };
       picom = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "Ativa compositor picom.";
+        description = "enable picom compositor";
       };
       gtk = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "Ajusta GTK3/GTK4 para WM tiling (sem CSD).";
+        description = "disable gtk3 and gtk4 client-side decorations";
       };
       redshift = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "Ativa redshift (ajuste de temperatura de cor).";
+        description = "enable redshift color temperature adjustment";
       };
       tray = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "Ativa applets de bandeja (blueman, nm-applet, tailscale-systray).";
+        description = "enable tray applets (blueman, nm-applet, tailscale)";
       };
       xdgDesktop = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "Ativa XDG user dirs, mime apps, session variables.";
+        description = "enable xdg user dirs, mime apps, and session variables";
       };
       zathura = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "Ativa zathura com config VimTeX/SyncTeX.";
+        description = "enable zathura with vimtex and synctex";
       };
       autolock = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "Ativa autolock da sessão gráfica (xautolock/slock).";
+        description = "enable graphical session autolock";
       };
     };
 

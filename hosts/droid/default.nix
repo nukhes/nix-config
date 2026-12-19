@@ -8,7 +8,7 @@
 let
   inherit (config.my) font;
 
-  # Lê a paleta base16 diretamente de modules/nixos/ayu-dark.yaml (sem duplicar hex).
+  # read base16 palette from modules/nixos/ayu-dark.yaml
   ayuLines = lib.splitString "\n" (builtins.readFile ../../modules/nixos/ayu-dark.yaml);
   palette = builtins.listToAttrs (
     lib.concatMap (
@@ -32,7 +32,7 @@ in
 
   environment = {
     etcBackupExtension = ".bak";
-    # Utilitários POSIX/Unix básicos ausentes da imagem mínima do nix-on-droid.
+    # basic posix tools missing from nix-on-droid
     packages = with pkgs; [
       bzip2
       curl

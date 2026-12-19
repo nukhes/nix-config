@@ -20,22 +20,22 @@ in
     ollama = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Ativa Ollama (servidor de LLMs locais) com Vulkan.";
+      description = "enable local ollama llm server with vulkan";
     };
     gaming = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Ativa Steam, Gamemode, LSFG-VK e pacotes gráficos 32-bit.";
+      description = "enable steam, gamemode, lsfg-vk, and 32-bit graphics";
     };
     artcraft = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Ativa módulos NixOS do ArtCraft (photocraft, vectorcraft, etc.).";
+      description = "enable artcraft nixos modules";
     };
     flatpak = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Ativa Flatpak com remoto Flathub e pacotes selecionados.";
+      description = "enable flatpak with flathub and selected apps";
     };
   };
 

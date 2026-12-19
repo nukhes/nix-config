@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  binPath,
   osConfig ? null,
   ...
 }:
@@ -52,7 +53,7 @@ let
   findFiles = pkgs.writeShellApplication {
     name = "find-files";
     runtimeInputs = [
-      pkgs.dmenu
+      (os.my.suckless.packages.dmenu or pkgs.dmenu)
       pkgs.findutils
       pkgs.xdg-utils
     ];
@@ -61,6 +62,20 @@ let
       selection="$(find "$HOME/var" -not -path '*/.*' -type f | dmenu -i -l 20 "$@" || true)"
       [ -n "$selection" ] && nohup xdg-open "$selection" >/dev/null 2>&1 &
     '';
+  };
+
+  sucklessPatch = pkgs.writeShellApplication {
+    name = "suckless-patch";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.curl
+      pkgs.diffutils
+      pkgs.findutils
+      pkgs.git
+      pkgs.gnused
+      pkgs.jq
+    ];
+    text = builtins.readFile "${binPath}/scripts/suckless-patch.sh";
   };
 
   home = config.home.homeDirectory;
@@ -143,10 +158,10 @@ in
         lockScreen
         statusPkg
         findFiles
+        sucklessPatch
       ];
 
-      # Autolock desativado: sem services.screen-locker/xautolock. lockScreen
-      # segue só como comando manual (Mod+Shift+L no dwm).
+      # autolock disabled; lock-screen is manual only (mod+shift+l in dwm)
 
       systemd.user.services.status = {
         Unit = {
@@ -349,11 +364,17 @@ in
           page-h-padding = 2;
           database = "sqlite";
           continuous-hist-save = true;
+          smooth-scroll = true;
+          scroll-step = 50;
         };
         mappings = {
           "<C-l>" = "feedkeys \":blist \"";
           "<C-j>" = "feedkeys \":bjump \"";
           "<C-m>" = "feedkeys \":bmark \"";
+          j = "feedkeys \"<C-Down>\"";
+          k = "feedkeys \"<C-Up>\"";
+          "<Down>" = "feedkeys \"<C-Down>\"";
+          "<Up>" = "feedkeys \"<C-Up>\"";
         };
       };
     })

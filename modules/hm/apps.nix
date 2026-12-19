@@ -436,7 +436,7 @@ lib.mkMerge [
     );
   }
 
-  # pim (vdirsyncer, dino, rbw — rclone e khal vivem em cli-apps.nix)
+  # pim (vdirsyncer, dino, rbw; rclone and khal are in cli-apps.nix)
   (lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     home = {
       packages = [
@@ -572,7 +572,7 @@ lib.mkMerge [
     };
     xdg.desktopEntries.atk-hub = lib.mkIf hasChrome {
       name = "ATK Hub";
-      comment = "Configurador WebHID do mouse ATK";
+      comment = "webhid configurator for atk mouse";
       exec = "${lib.getExe chromePkg} --app=https://v3-hub.atk.store/ --class=atk-hub --name=atk-hub --enable-features=WebHID";
       icon = "input-mouse";
       categories = [

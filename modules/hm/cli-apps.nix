@@ -6,6 +6,7 @@
   secretsPath,
   binPath,
   libPath,
+  osConfig ? null,
   ...
 }:
 
@@ -16,6 +17,8 @@ let
   isNixos = config.my.platform == "nixos";
   isDroid = config.my.platform == "droid";
   isLinuxTarget = isNixos || isDroid;
+  os = if osConfig != null then osConfig else { };
+  hasOllama = os.services.ollama.enable or false;
 
   ollamaModels = import "${libPath}/ollama-models.nix";
   cfgPim = config.my.pim;
@@ -101,7 +104,7 @@ let
 in
 lib.mkMerge [
 
-  # llm (CLIs + segredos compartilhados entre NixOS e nix-on-droid)
+  # llm clis and secrets shared across nixos and nix-on-droid
   (lib.mkIf isLinuxTarget {
     home.sessionVariablesExtra = lib.concatStringsSep "\n" (
       lib.optional hasGeminiSecret ''
@@ -165,7 +168,7 @@ lib.mkMerge [
             };
           };
         }
-        // lib.optionalAttrs isNixos {
+        // lib.optionalAttrs hasOllama {
           ollama = {
             name = "Ollama (Local)";
             settings.baseURL = "http://127.0.0.1:11434/v1";
@@ -208,7 +211,7 @@ lib.mkMerge [
       };
   })
 
-  # antigravity-cli (depende de bubblewrap e binário NixOS)
+  # antigravity-cli (requires bubblewrap and nixos binary)
   (lib.mkIf isNixos {
     home = {
       packages = [ antigravityCliWrapped ];
@@ -235,7 +238,7 @@ lib.mkMerge [
     };
   })
 
-  # rclone e khal (CLIs + segredo rclone compartilhados entre NixOS e nix-on-droid)
+  # rclone and khal shared across nixos and nix-on-droid
   (lib.mkIf isLinuxTarget {
     home.packages = [
       pkgs.rclone
@@ -264,7 +267,7 @@ lib.mkMerge [
     };
   })
 
-  # montagens FUSE/systemd e alias de backup local do rclone (somente NixOS)
+  # rclone fuse mounts and local backup alias (nixos only)
   (lib.mkIf isNixos {
     home.shellAliases.bkp-acervo = "rclone copy /mnt/kootion512/var/acervo p052_obscure:acervo --progress --transfers=4 --drive-chunk-size=64M";
     systemd.user.services = lib.optionalAttrs hasRcloneSecret (

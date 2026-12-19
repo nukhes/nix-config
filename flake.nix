@@ -80,8 +80,7 @@
         ./modules/hm/browsers.nix
         ./modules/hm/apps.nix
       ];
-    in
-    {
+
       nixosConfigurations = {
         x99 = mkNixosHost {
           modules = [ ./hosts/x99 ];
@@ -97,6 +96,69 @@
           modules = [ ./hosts/x200 ];
           hmModules = hmLinux;
         };
+      };
+
+      linuxPkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
+      sucklessPkgs = nixosConfigurations.x99.config.my.suckless.packages;
+
+      sucklessPatchCli = linuxPkgs.writeShellApplication {
+        name = "suckless-patch";
+        runtimeInputs = [
+          linuxPkgs.coreutils
+          linuxPkgs.curl
+          linuxPkgs.diffutils
+          linuxPkgs.findutils
+          linuxPkgs.git
+          linuxPkgs.gnused
+          linuxPkgs.jq
+        ];
+        text = builtins.readFile ./bin/scripts/suckless-patch.sh;
+      };
+    in
+    {
+      inherit nixosConfigurations;
+
+      packages.x86_64-linux = {
+        inherit (sucklessPkgs)
+          dwm
+          st
+          dmenu
+          slock
+          ;
+        suckless-patch = sucklessPatchCli;
+      };
+
+      checks.x86_64-linux = {
+        suckless-dwm = sucklessPkgs.dwm;
+        suckless-st = sucklessPkgs.st;
+        suckless-dmenu = sucklessPkgs.dmenu;
+        suckless-slock = sucklessPkgs.slock;
+        suckless-patch-cli = sucklessPatchCli;
+      };
+
+      devShells.x86_64-linux.suckless = linuxPkgs.mkShell {
+        name = "suckless-dev";
+        nativeBuildInputs = [
+          linuxPkgs.pkg-config
+          linuxPkgs.gnumake
+          linuxPkgs.git
+          sucklessPatchCli
+        ];
+        buildInputs = [
+          linuxPkgs.libx11
+          linuxPkgs.libxft
+          linuxPkgs.libxinerama
+          linuxPkgs.libxrender
+          linuxPkgs.libxext
+          linuxPkgs.libxrandr
+          linuxPkgs.libxcrypt
+          linuxPkgs.fontconfig
+          linuxPkgs.freetype
+          linuxPkgs.imlib2
+        ];
+        shellHook = ''
+          printf 'suckless devShell ready (gcc, make, pkg-config, X11/Xft/imlib2, suckless-patch)\n'
+        '';
       };
 
       darwinConfigurations.darwin = mkDarwinHost {

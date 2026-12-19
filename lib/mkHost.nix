@@ -3,13 +3,13 @@
 let
   inherit (inputs.nixpkgs) lib;
 
-  # Caminhos-raiz expostos a todos os módulos via specialArgs.
+  # root paths exposed to modules via specialArgs
   binPath = ../bin;
   configPath = ../config;
   secretsPath = ../secrets;
   libPath = ./.;
 
-  # Configurações Nix compartilhadas entre NixOS, nix-darwin e nix-on-droid.
+  # shared nix settings for nixos, nix-darwin, and nix-on-droid
   extraSubstituters = [ "https://nix-community.cachix.org" ];
   extraTrustedPublicKeys = [
     "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
@@ -22,12 +22,11 @@ let
     allowUnfree = true;
   };
 
-  # Módulos comuns a NixOS e Darwin (declarações de opções my + nix settings).
+  # common modules for nixos and darwin
   commonModules = [
     ../modules/nixos/shared.nix
 
-    # nixpkgs.config + nix.settings (NixOS e nix-darwin têm essas opções;
-    # o HM não recebe este módulo — só shared.nix vai para o HM via imports).
+    # nixpkgs and nix settings for nixos and darwin only (not home manager)
     (
       {
         config,
@@ -64,7 +63,7 @@ let
     )
   ];
 
-  # Módulos específicos do NixOS (apenas mkNixosHost).
+  # nixos-only modules
   nixosExtraModules = [
     inputs.agenix.nixosModules.default
     inputs.stylix.nixosModules.stylix
@@ -77,6 +76,7 @@ let
     ../modules/nixos/bluetooth.nix
     ../modules/nixos/networking.nix
     ../modules/nixos/desktop.nix
+    ../modules/nixos/suckless.nix
     ../modules/nixos/dev.nix
     ../modules/nixos/stylix.nix
   ];
@@ -91,7 +91,7 @@ let
       ;
   };
 
-  # Configuração única do usuário Home Manager reutilizada por NixOS, Darwin e Nix-on-Droid.
+  # shared home manager user config for nixos, darwin, and nix-on-droid
   mkHmUserConfig =
     {
       config,
@@ -211,8 +211,7 @@ in
           {
             my.platform = "droid";
 
-            # nix-on-droid usa IFD em modules/user.nix para detectar uid/gid dinamicamente;
-            # por isso allow-import-from-derivation não é desativado aqui.
+            # nix-on-droid needs ifd in modules/user.nix to detect uid and gid
             nix = {
               substituters = extraSubstituters;
               trustedPublicKeys = extraTrustedPublicKeys;

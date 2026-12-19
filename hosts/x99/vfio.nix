@@ -24,23 +24,23 @@ let
       vendor = "258a";
       product = "013b";
       alias = "ua-usb-kbd";
-      label = "Teclado Sino Wealth";
+      label = "sino wealth keyboard";
     }
     {
       vendor = "1d57";
       product = "fa60";
       alias = "ua-usb-mouse";
-      label = "Mouse/Teclado Xenta 2.4G";
+      label = "xenta 2.4g mouse/keyboard";
     }
     {
       vendor = "0573";
       product = "1573";
       alias = "ua-usb-audio";
-      label = "Áudio USB Onboard CSCTEK";
+      label = "csctek onboard usb audio";
     }
   ];
 
-  # Patch CPUID leaf 0x40000000 ("KVMKVMKVM" -> "GenuineIntel") for Ring-0 anti-cheats.
+  # patch cpuid leaf 0x40000000 ("KVMKVMKVM" -> "GenuineIntel") for ring-0 anti-cheats
   qemuGhosted = pkgs.qemu_kvm.overrideAttrs (old: {
     pname = "qemu-ghosted";
     postPatch = (old.postPatch or "") + ''
@@ -50,7 +50,7 @@ let
     '';
   });
 
-  # Unified libvirt QEMU hook & host GPU restore helper.
+  # unified libvirt qemu hook and host gpu restore helper
   vfioGpuHook = pkgs.writeShellApplication {
     name = "x99-vfio-gpu";
     runtimeInputs = [
@@ -93,14 +93,14 @@ let
         mkdir -p /var/log/libvirt "${runDir}"
         chmod 700 "${runDir}"
         exec >> /var/log/libvirt/custom_hooks.log 2>&1
-        printf '=== [%s] PREPARE (Single GPU Passthrough) ===\n' "$(date)"
+        printf '=== [%s] prepare (single gpu passthrough) ===\n' "$(date)"
 
         if [ ! -d /sys/kernel/iommu_groups ] || [ -z "$(ls -A /sys/kernel/iommu_groups 2>/dev/null)" ]; then
-          printf 'ERRO: IOMMU não está ativo no host.\n' >&2
+          printf 'error: iommu is not enabled on host.\n' >&2
           exit 1
         fi
         for req in "${vmCanonicalDir}/win11.raw" "${vmCanonicalDir}/vbios.rom"; do
-          [ -f "$req" ] || { printf 'ERRO: arquivo obrigatório ausente: %s\n' "$req" >&2; exit 1; }
+          [ -f "$req" ] || { printf 'error: missing required file: %s\n' "$req" >&2; exit 1; }
         done
 
         if systemctl is-active --quiet ollama.service 2>/dev/null; then
@@ -111,7 +111,7 @@ let
         fi
 
         systemctl stop display-manager.service || true
-        trap 'printf "ERRO no PREPARE: restaurando GPU do host...\n" >&2; restore_gpu || true' ERR
+        trap 'printf "error in prepare: restoring host gpu...\n" >&2; restore_gpu || true' ERR
         sleep 2
         set_console 0 unbind
         fuser -k -9 /dev/nvidia* /dev/dri/* 2>/dev/null || true
@@ -126,7 +126,7 @@ let
           printf '%s\n' "$dev" > /sys/bus/pci/drivers/vfio-pci/bind 2>/dev/null || true
         done
         trap - ERR
-        printf '=== [%s] GPU transferida para VFIO ===\n' "$(date)"
+        printf '=== [%s] gpu bound to vfio ===\n' "$(date)"
       }
 
       case "''${1:-}:''${2:-}:''${3:-}" in
@@ -135,9 +135,9 @@ let
         ${vmName}:release:end)
           mkdir -p /var/log/libvirt
           exec >> /var/log/libvirt/custom_hooks.log 2>&1
-          printf '=== [%s] RELEASE (Restauração do Host) ===\n' "$(date)"
+          printf '=== [%s] release (host restore) ===\n' "$(date)"
           restore_gpu
-          printf '=== [%s] Host restaurado ===\n' "$(date)"
+          printf '=== [%s] host restored ===\n' "$(date)"
           ;;
       esac
     '';
@@ -155,12 +155,12 @@ let
       "$sudo" -v
       mkdir -p "${vmCanonicalDir}/isos"
       install -m 0644 "${pkgs.virtio-win.src}" "${vmCanonicalDir}/isos/virtio-win.iso"
-      printf 'ISO VirtIO copiada para %s/isos/virtio-win.iso\n' "${vmCanonicalDir}"
+      printf 'virtio iso copied to %s/isos/virtio-win.iso\n' "${vmCanonicalDir}"
 
       printf '1\n' | "$sudo" tee "$rom_path" >/dev/null
       rom_enabled=1
       "$sudo" cat "$rom_path" > "${vmCanonicalDir}/vbios.rom"
-      printf 'VBIOS salvo em %s/vbios.rom\n' "${vmCanonicalDir}"
+      printf 'vbios saved to %s/vbios.rom\n' "${vmCanonicalDir}"
     '';
   };
 
@@ -195,11 +195,11 @@ let
 
       cmd_start() {
         if [ ! -d /sys/kernel/iommu_groups ] || [ -z "$(ls -A /sys/kernel/iommu_groups 2>/dev/null)" ]; then
-          printf 'ERRO: IOMMU não está ativo.\n' >&2
+          printf 'error: iommu is not enabled.\n' >&2
           exit 1
         fi
         case "$(vm_state)" in
-          running) printf 'VM %s já está em execução.\n' "${vmName}"; return 0 ;;
+          running) printf 'vm %s is already running.\n' "${vmName}"; return 0 ;;
           paused)  virsh resume ${vmName}; return 0 ;;
           ""|"shut off")
             install -m 0644 "${win11Template}" "${vmCanonicalDir}/win11-template.xml" 2>/dev/null || true
@@ -207,7 +207,7 @@ let
             ;;
         esac
         for req in "${vmCanonicalDir}/win11.raw" "${vmCanonicalDir}/vbios.rom"; do
-          [ -f "$req" ] || { printf 'ERRO: %s não encontrado.\n' "$req" >&2; exit 1; }
+          [ -f "$req" ] || { printf 'error: %s not found.\n' "$req" >&2; exit 1; }
         done
         virsh net-info default 2>/dev/null | grep -q "Active:.*yes" || virsh net-start default 2>/dev/null || true
         virsh start ${vmName}
@@ -218,12 +218,12 @@ let
         for arg in "$@"; do
           case "$arg" in
             -f|--force|force) force=1 ;;
-            -h|--help) printf 'Uso: win11-stop [-f|--force]\n'; return 0 ;;
+            -h|--help) printf 'usage: win11-stop [-f|--force]\n'; return 0 ;;
           esac
         done
         state="$(vm_state)"
         if [ "$state" = "shut off" ] || [ -z "$state" ]; then
-          printf 'VM %s já está desligada.\n' "${vmName}"
+          printf 'vm %s is already stopped.\n' "${vmName}"
           return 0
         fi
         [ "$force" -eq 1 ] && { virsh destroy ${vmName}; return 0; }
@@ -239,7 +239,7 @@ let
       cmd_status() {
         local state
         state="$(vm_state)"
-        printf 'VM %s: %s\n' "${vmName}" "''${state:-não definida}"
+        printf 'vm %s: %s\n' "${vmName}" "''${state:-undefined}"
         if [ "$state" = "running" ]; then
           virsh dominfo ${vmName} 2>/dev/null | grep -E "Id:|Name:|Nome:|CPU|Max memory:|Used memory:|State:|Estado:" || true
           virsh qemu-monitor-command ${vmName} --hmp "info usb" 2>/dev/null || true
@@ -275,7 +275,7 @@ let
               virsh attach-device ${vmName} "$tmp_xml" --live
             fi
           done
-          printf '[%s] [USB-Hotplug] %s (%s:%s) sincronizado.\n' "$(date)" "$label" "$vendor" "$product"
+          printf '[%s] [usb-hotplug] %s (%s:%s) synced.\n' "$(date)" "$label" "$vendor" "$product"
         ) 9>"${runDir}/usb-''${vendor}-''${product}.lock"
       }
 
@@ -296,7 +296,7 @@ let
               d:
               ''${d.vendor}:${d.product}) reattach_device "${d.vendor}" "${d.product}" "${d.alias}" "${d.label}" "$is_udev" ;;''
             ) usbDevices}
-            *) reattach_device "$1" "$2" "ua-usb-custom" "Dispositivo USB" "$is_udev" ;;
+            *) reattach_device "$1" "$2" "ua-usb-custom" "usb device" "$is_udev" ;;
           esac
         else
           ${lib.concatMapStringsSep "\n" (

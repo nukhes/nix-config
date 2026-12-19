@@ -33,9 +33,9 @@ let
             ${postCmd}
           else
             if git checkout -- flake.lock; then
-              print -u2 -P '%F{red}[upgrade] Erro no rebuild! flake.lock foi revertido (git checkout -- flake.lock).%f'
+              print -u2 -P '%F{red}[upgrade] rebuild failed; reverted flake.lock.%f'
             else
-              print -u2 -P '%F{red}[upgrade] Erro no rebuild e falha ao reverter flake.lock!%f'
+              print -u2 -P '%F{red}[upgrade] rebuild failed and could not revert flake.lock.%f'
             fi
             return 1
           fi
@@ -126,6 +126,7 @@ lib.mkMerge [
       pkgs.mosh
       pkgs.ouch
       pkgs.unrar
+
     ]
     ++ lib.optionals (!isDroid) [
       pkgs.sox
@@ -405,6 +406,7 @@ lib.mkMerge [
     programs.zoxide.enable = true;
     programs.fastfetch.enable = true;
     programs.gh.enable = true;
+    programs.nix-search-tv.enable = true;
     programs.yazi = {
       enable = true;
       settings = {
@@ -473,9 +475,8 @@ lib.mkMerge [
     xdg.configFile."nvim/after/ftplugin/tex.lua".source = "${configPath}/nvim/after/ftplugin/tex.lua";
   }
 
-  # Suporte ao agenix sem systemd no nix-on-droid:
-  # desativa units systemd do usuário, armazena segredos em $XDG_STATE_HOME/agenix
-  # e dispara a descriptografia na ativação do Home Manager quando a chave SSH existir.
+  # agenix without systemd on nix-on-droid:
+  # disable user units, store secrets in $XDG_STATE_HOME/agenix, and decrypt on activation
   (lib.mkIf isDroid {
     systemd.user.enable = false;
 
@@ -496,7 +497,7 @@ lib.mkMerge [
         if [ "$_agenix_has_id" -eq 1 ]; then
           run ${agenixMountScript}
         else
-          warnEcho "[agenix] Nenhuma chave SSH encontrada em ${lib.concatStringsSep ", " (map toString config.age.identityPaths)}; copie ~/.ssh/id_ed25519 e execute agenix-decrypt."
+          warnEcho "[agenix] no ssh key found in ${lib.concatStringsSep ", " (map toString config.age.identityPaths)}; copy ~/.ssh/id_ed25519 and run agenix-decrypt."
         fi
         unset _agenix_has_id _id
       ''

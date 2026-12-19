@@ -4,7 +4,7 @@
   options.my.bluetooth.enable = lib.mkOption {
     type = lib.types.bool;
     default = true;
-    description = "Ativa Bluetooth, Blueman e power-on-boot.";
+    description = "enable bluetooth, blueman, and power on boot";
   };
 
   config = lib.mkIf config.my.bluetooth.enable {

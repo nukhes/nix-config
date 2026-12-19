@@ -1,0 +1,28 @@
+# Patch: findcmd-dmenumon
+# Exported by suckless-patch from commit 5e72b547089e
+
+diff --git a/config.def.h b/config.def.h
+index 44799a8..1f02a38 100644
+--- a/config.def.h
++++ b/config.def.h
+@@ -69,6 +69,7 @@ static const Layout layouts[] = {
+ /* commands */
+ static char dmenumon[2] = "0"; /* component of dmenucmd, manipulated in spawn() */
+ static const char *dmenucmd[] = { "dmenu_run", "-m", dmenumon, "-fn", dmenufont, "-nb", col_gray1, "-nf", col_gray3, "-sb", col_cyan, "-sf", col_gray4, NULL };
++static const char *findcmd[]  = { "find-files", "-m", dmenumon, NULL };
+ static const char *termcmd[]  = { "st", NULL };
+ 
+ static const Key keys[] = {
+diff --git a/dwm.c b/dwm.c
+index e5b200f..0cc877f 100644
+--- a/dwm.c
++++ b/dwm.c
+@@ -1967,7 +1967,7 @@ spawn(const Arg *arg)
+ {
+ 	struct sigaction sa;
+ 
+-	if (arg->v == dmenucmd)
++	if (arg->v == dmenucmd || arg->v == findcmd)
+ 		dmenumon[0] = '0' + selmon->num;
+ 	if (fork() == 0) {
+ 		if (dpy)

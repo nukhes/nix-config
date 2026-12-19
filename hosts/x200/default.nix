@@ -9,7 +9,7 @@ let
   inherit (config.my) user;
 in
 {
-  # ---- fileSystems (antes em hosts/x200/hardware.nix) ----
+  # filesystems
   fileSystems."/" = {
     device = "/dev/disk/by-uuid/718134aa-97de-4964-96ea-1ea66f24fe8c";
     fsType = "ext4";
@@ -17,7 +17,7 @@ in
 
   hardware.cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 
-  # ---- boot/kernel (antes em hosts/x200/kernel.nix) ----
+  # boot and kernel
   boot = {
     loader.grub = {
       enable = true;
@@ -80,7 +80,7 @@ in
     };
   };
 
-  # ---- rede e sistema ----
+  # network and system
   networking = {
     hostName = "x200";
     networkmanager.wifi.powersave = true;
@@ -162,7 +162,7 @@ in
     cores = 2;
   };
 
-  # ---- flags dos módulos NixOS (x200) ----
+  # nixos module flags
   my.hardware.laptop = true;
   my.hardware.inputLeap = true;
   my.inputLeap.role = "client";
@@ -176,7 +176,7 @@ in
   my.workstation.enableZed = false;
   my.pim.rcloneCacheMaxSize = "10G";
 
-  # ---- flags do Home Manager (x200) ----
+  # home manager flags
   my.desktop.dwm = true;
   my.desktop.gtk = true;
   my.desktop.redshift = true;

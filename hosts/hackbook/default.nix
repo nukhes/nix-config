@@ -12,7 +12,7 @@ in
 {
   imports = [ inputs.nixos-hardware.nixosModules.apple-macbook-air-6 ];
 
-  # ---- fileSystems (antes em hosts/hackbook/hardware.nix) ----
+  # filesystems
   fileSystems = {
     "/" = {
       device = "/dev/disk/by-uuid/8b2cbbf9-bdd4-44d7-93eb-e28beff5f55d";
@@ -30,7 +30,7 @@ in
 
   hardware.cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 
-  # ---- boot/kernel (antes em hosts/hackbook/kernel.nix) ----
+  # boot and kernel
   boot = {
     loader = {
       systemd-boot.enable = true;
@@ -64,7 +64,7 @@ in
     ];
   };
 
-  # ---- rede e sistema ----
+  # network and system
   networking = {
     hostName = "hackbook";
     networkmanager.wifi.powersave = false;
@@ -112,7 +112,7 @@ in
     cores = 1;
   };
 
-  # ---- flags dos módulos NixOS (hackbook) ----
+  # nixos module flags
   my.hardware.broadcomWifi = true;
   my.hardware.laptop = true;
   my.hardware.x11dwm = true;
@@ -123,7 +123,7 @@ in
   my.audio.enable = true;
   my.bluetooth.enable = true;
 
-  # ---- flags do Home Manager (hackbook) ----
+  # home manager flags
   my.desktop.dwm = true;
   my.desktop.picom = true;
   my.desktop.gtk = true;

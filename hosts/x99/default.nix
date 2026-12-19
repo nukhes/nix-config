@@ -21,7 +21,7 @@ let
         connected)
           case "''${SRANDRD_EDID:-}" in
             E41E0161*)
-              # GWD ARZOPA requires CVT-RB modeline to avoid panel sync crash.
+              # gwd arzopa needs a cvt-rb modeline to avoid panel sync crash
               xrandr --newmode "1920x1080_rb" 138.50 1920 1968 2000 2080 1080 1083 1088 1111 +hsync -vsync 2>/dev/null || true
               xrandr --addmode "$SRANDRD_OUTPUT" "1920x1080_rb" 2>/dev/null || true
               xrandr --output "$SRANDRD_OUTPUT" --mode "1920x1080_rb"
@@ -49,7 +49,7 @@ in
 {
   imports = [ ./vfio.nix ];
 
-  # ---- fileSystems (antes em hosts/x99/hardware.nix) ----
+  # filesystems
   fileSystems = {
     "/" = {
       device = "/dev/disk/by-uuid/08b7b247-64fa-4cb8-8413-08d584ac25f6";
@@ -80,7 +80,7 @@ in
     "d '/mnt/toshiba300' 0750 ${user.name} ${user.group} - -"
   ];
 
-  # ---- boot/kernel (antes em hosts/x99/kernel.nix) ----
+  # boot and kernel
   boot = {
     loader = {
       systemd-boot.enable = true;
@@ -120,7 +120,7 @@ in
     };
   };
 
-  # ---- display (antes em hosts/x99/display.nix) ----
+  # display
   services.xserver.displayManager.sessionCommands = ''
     ${pkgs.xset}/bin/xset s 600
     ${pkgs.xset}/bin/xset dpms 0 0 600
@@ -137,7 +137,7 @@ in
         2;
   };
 
-  # ---- rede e sistema ----
+  # network and system
   networking = {
     hostName = "x99";
     networkmanager.insertNameservers = [
@@ -178,7 +178,7 @@ in
     }
   ];
 
-  # ---- flags dos módulos NixOS (x99) ----
+  # nixos module flags
   my.hardware.hidraw = true;
   my.hardware.inputLeap = true;
   my.inputLeap.role = "server";

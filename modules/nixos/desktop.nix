@@ -46,7 +46,7 @@ let
           else
             rm -f "$state_file"
           fi
-          printf 'Resolução ajustada para 1280x800 na saída %s.\n' "$OUTPUT"
+          printf 'resolution set to 1280x800 on %s.\n' "$OUTPUT"
           ;;
         x99-res-restore)
           if command -v nvidia-settings >/dev/null 2>&1; then
@@ -58,7 +58,7 @@ let
             rm -f "$state_file"
             systemctl --user start picom 2>/dev/null || true
           fi
-          printf 'Resolução restaurada para 1920x1080 na saída %s.\n' "$OUTPUT"
+          printf 'resolution restored to 1920x1080 on %s.\n' "$OUTPUT"
           ;;
       esac
     '';
@@ -133,27 +133,27 @@ in
     thunar = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Ativa Thunar, udisks2, gvfs, tumbler, xarchiver.";
+      description = "enable thunar, udisks2, gvfs, tumbler, and xarchiver";
     };
     tigervnc = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Ativa TigerVNC x0vncserver e ferramentas de resolução x99.";
+      description = "enable tigervnc x0vncserver and x99 resolution tools";
     };
     virtualization = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Ativa VirtualBox, Docker, libvirtd, qemu, distrobox, quickemu.";
+      description = "enable virtualbox, docker, libvirtd, qemu, distrobox, and quickemu";
     };
     sunshine = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Ativa Sunshine (game streaming host) com NVENC.";
+      description = "enable sunshine game streaming with nvenc";
     };
     zoteroCompat = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Permite pacote inseguro do Zotero (firefox-esr onecrl workaround).";
+      description = "allow insecure zotero firefox-esr package";
     };
   };
 
