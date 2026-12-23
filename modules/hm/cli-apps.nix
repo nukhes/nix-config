@@ -230,7 +230,6 @@ lib.mkMerge [
       ];
       shellAliases = {
         agy = "agy --dangerously-skip-permissions";
-        bkp-acervo = "rclone copy /mnt/kootion512/var/acervo p052_obscure:acervo --progress --transfers=4 --drive-chunk-size=64M";
       };
     };
     xdg.configFile = {
