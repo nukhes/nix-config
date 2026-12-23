@@ -8,12 +8,6 @@
 let
   inherit (config.my) user;
 
-  dpmsMouseGuard = pkgs.callPackage ../../pkgs/dpms-mouse-guard.nix { };
-
-  # gwd arzopa needs a cvt-rb modeline to avoid panel sync crash
-  arzopaModeName = "1920x1080_rb";
-  arzopaModeline = "138.50 1920 1968 2000 2080 1080 1083 1088 1111 +hsync -vsync";
-
   displayHandler = pkgs.writeShellApplication {
     name = "display-handler";
     runtimeInputs = [
@@ -28,50 +22,10 @@ let
       flock -w 5 9 || exit 0
       case "''${SRANDRD_EVENT:-}" in
         connected)
-          case "''${SRANDRD_EDID:-}" in
-            E41E0161*)
-              xrandr --newmode "${arzopaModeName}" ${arzopaModeline} 2>/dev/null || true
-              xrandr --addmode "$out" "${arzopaModeName}" 2>/dev/null || true
-              xrandr --output "$out" --mode "${arzopaModeName}" || xrandr --output "$out" --preferred || true
-              ;;
-            *) xrandr --output "$out" --preferred || true ;;
-          esac
+          xrandr --output "$out" --auto
           xset dpms force on 2>/dev/null || true
           ;;
         disconnected) xrandr --output "$out" --off 2>/dev/null || true ;;
-      esac
-    '';
-  };
-
-  dpmsWakeHandler = pkgs.writeShellApplication {
-    name = "dpms-wake-handler";
-    runtimeInputs = [
-      pkgs.coreutils
-      pkgs.gawk
-      pkgs.util-linux
-      pkgs.xrandr
-      pkgs.xset
-    ];
-    text = ''
-      exec 9>"''${XDG_RUNTIME_DIR:-/tmp}/x99-display.lock"
-      flock -w 5 9 || exit 0
-      xset dpms force on 2>/dev/null || true
-      query="$(xrandr --query 2>/dev/null || true)"
-      active_hdmi="$(awk '
-        /^HDMI-0 connected/ { in_hdmi = 1; next }
-        in_hdmi && /^[^ ]/ { exit }
-        in_hdmi && /\*/ { print $1; exit }
-      ' <<< "$query")"
-      case "$active_hdmi" in
-        1920x1080|"${arzopaModeName}")
-          # force hdmi tmds clock re-sync so gwd arzopa recovers after long dpms sleep
-          xrandr --newmode "${arzopaModeName}" ${arzopaModeline} 2>/dev/null || true
-          xrandr --addmode HDMI-0 "${arzopaModeName}" 2>/dev/null || true
-          xrandr --output HDMI-0 --mode 1280x720 2>/dev/null || true
-          sleep 0.3
-          xrandr --output HDMI-0 --mode "${arzopaModeName}" 2>/dev/null \
-            || xrandr --output HDMI-0 --preferred 2>/dev/null || true
-          ;;
       esac
     '';
   };
@@ -174,10 +128,6 @@ in
       mkGuiService "Simple RandR Daemon (Monitor Hotplug & Wake Handler)"
         "${pkgs.srandrd}/bin/srandrd -n -e ${lib.getExe displayHandler}"
         1;
-    dpms-mouse-guard =
-      mkGuiService "Disable pointer devices during DPMS screen sleep so only keyboard wakes monitor"
-        "${lib.getExe dpmsMouseGuard} ${lib.getExe dpmsWakeHandler}"
-        2;
   };
 
   # network and system

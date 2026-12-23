@@ -65,7 +65,7 @@ nix-on-droid switch --flake .#default             # android (also exported as .#
 ## architecture notes
 
 - **x11 & dwm (`modules/nixos/hardware.nix`, `modules/hm/desktop.nix`):** `tty1` autologin (`autologinOnce = true`) launches `exec startx` from `.zprofile` (no display manager). `xorg` and `xsession` logs go to journald (`journalctl -t xorg -t xsession`). Screen lock is manual (`Mod+Shift+L` -> `lock-screen` -> `slock`), plus `xss-lock --ignore-xss` on laptops so closing the lid locks on AC power and before suspend without idle autolock.
-- **x99 display & dpms (`hosts/x99/default.nix`, `bin/dpms-mouse-guard/`):** `srandrd` applies the `1920x1080_rb` CVT-RB modeline for the GWD Arzopa monitor; `dpms-mouse-guard` disables slave pointers during DPMS sleep (keyboard-only wake) and invokes `dpms-wake-handler` on wake to force HDMI TMDS re-sync.
+- **x99 display (`hosts/x99/default.nix`):** `srandrd` enables hot-plugged outputs using their preferred modes and turns disconnected outputs off.
 - **xdg & zsh hygiene:** `ZDOTDIR` is set to `$HOME/.config/zsh` on NixOS and `droid`, with `~/.zshenv` suppressed.
 - **suckless patching (`dwm`, `st`, `dmenu`, `slock`):** see [docs/suckless-patching.md](docs/suckless-patching.md).
 - **windows 11 single-gpu vfio vm (`x99`):** see [docs/x99-gtx-960/vfio-vm.md](docs/x99-gtx-960/vfio-vm.md).
